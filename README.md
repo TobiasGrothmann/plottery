@@ -50,6 +50,8 @@ The editor runs on macOS only. The library, runtime, project crate and CLI suppo
 The [editor](./editor) lets you manage, preview and run **Plottery** projects.
 
 <img alt="Plottery editor with parameter sliders, a Truchet tile preview, layers and a build console" width="100%" src="./editor/screenshots/editor.png" />
+<img alt="Plottery editor showing a harmonograph project with a list of rotation params and a preview of overlapping looped bands" width="49%" src="./editor/screenshots/harmonograph.png" />
+<img alt="Plottery editor variations view rolling harmonograph params within set ranges, with a grid of numbered results" width="49%" src="./editor/screenshots/variations.png" />
 
 # Projects
 
