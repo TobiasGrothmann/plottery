@@ -1,12 +1,12 @@
 #![allow(non_snake_case)]
 use crate::{
     components::remote::{PlotterRemote, PlotterState, PlotterStatus, RemoteOpen},
+    menu::{use_menu_action, MenuAction},
     model::{
         app_state::{update_app_state, AppState},
         open_request::{OpenRequest, RequestedView},
         window_state::WindowState,
     },
-    menu::{use_menu_action, MenuAction},
     router::editor::console_messages::ActiveConsole,
     routes::Route,
     util::editor_route,

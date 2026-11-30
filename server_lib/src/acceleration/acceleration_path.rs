@@ -161,8 +161,7 @@ impl AccelerationPath {
                 let first_max_dist = a_dist_to_max_speed;
                 let second_max_dist = segment_length - b_dist_to_max_speed;
 
-                if first_max_dist > EPSILON && first_max_dist < segment_length - EPSILON
-                {
+                if first_max_dist > EPSILON && first_max_dist < segment_length - EPSILON {
                     speed_points.push(V2Speed {
                         point: a.lerp(b, first_max_dist / segment_length),
                         speed: 1.0,
