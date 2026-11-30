@@ -5,8 +5,8 @@ Part of [**Plottery**](../README.md), a generative art engine for pen-plotters.
 The macOS desktop app to manage, preview and plot **Plottery** projects. Install it with the one-line [install script](../README.md#install), or download the DMG from the [releases](https://github.com/TobiasGrothmann/plottery/releases).
 
 <img alt="Plottery editor with parameter sliders, a Truchet tile preview, layers and a build console" width="100%" src="screenshots/editor.png" />
-<img alt="Plottery editor showing a harmonograph project with a list of rotation params and a preview of overlapping looped bands" width="49%" src="screenshots/harmonograph.png" />
-<img alt="Plottery editor variations view rolling harmonograph params within set ranges, with a grid of numbered results" width="49%" src="screenshots/variations.png" />
+
+<img alt="Plottery editor showing a harmonograph project with a list of rotation params and a preview of overlapping looped bands" width="49%" src="screenshots/harmonograph.png" /> <img alt="Plottery editor variations view rolling harmonograph params within set ranges, with a grid of numbered results" width="49%" src="screenshots/variations.png" />
 
 - **Project browser:** your project folders as tiles with previews. Create new projects from here.
 - **Params panel:** every field of a project's `Params` as a widget, with sections and tooltips. Changes re-run the project.
