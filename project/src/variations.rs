@@ -27,6 +27,7 @@ pub fn is_rollable(value: &ProjectParamValue) -> bool {
         | V::Seed(_)
         | V::Angle { .. }
         | V::AngleRanged { .. }
+        | V::DistanceRanged { .. }
         | V::Bool(_)
         | V::Enum(_)
         | V::DataEnum(_)
@@ -99,7 +100,12 @@ impl RollMode {
 pub fn takes_roll_range(value: &ProjectParamValue) -> bool {
     use ProjectParamValue as V;
     match value {
-        V::Float(_) | V::Int(_) | V::FloatRanged { .. } | V::IntRanged { .. } => true,
+        V::Float(_)
+        | V::Int(_)
+        | V::FloatRanged { .. }
+        | V::IntRanged { .. }
+        | V::Distance { .. }
+        | V::DistanceRanged { .. } => true,
         V::Optional(optional) => takes_roll_range(&optional.value),
         _ => false,
     }
@@ -109,7 +115,7 @@ pub fn takes_roll_range(value: &ProjectParamValue) -> bool {
 pub fn own_roll_range(value: &ProjectParamValue) -> Option<RollRange> {
     use ProjectParamValue as V;
     let (from, to) = match value {
-        V::FloatRanged { min, max, .. } => (*min, *max),
+        V::FloatRanged { min, max, .. } | V::DistanceRanged { min, max, .. } => (*min, *max),
         V::IntRanged { min, max, .. } => (*min as f32, *max as f32),
         V::Optional(optional) => return own_roll_range(&optional.value),
         _ => return None,
@@ -125,11 +131,16 @@ pub(crate) fn float_bounds(
     use ProjectParamValue as V;
     let range = range.map(|r| (r.from.min(r.to), r.from.max(r.to)));
     match (value, range) {
-        (V::Float(_), Some(range)) => Some(range),
-        (V::FloatRanged { min, max, .. }, Some((lo, hi))) => {
+        (V::Float(_) | V::Distance { .. }, Some(range)) => Some(range),
+        (V::FloatRanged { min, max, .. } | V::DistanceRanged { min, max, .. }, Some((lo, hi))) => {
             Some((lo.max(*min).min(*max), hi.max(*min).min(*max)))
         }
-        (V::FloatRanged { min, max, .. } | V::Percent { min, max, .. }, _) => Some((*min, *max)),
+        (
+            V::FloatRanged { min, max, .. }
+            | V::Percent { min, max, .. }
+            | V::DistanceRanged { min, max, .. },
+            _,
+        ) => Some((*min, *max)),
         _ => None,
     }
 }
@@ -167,7 +178,9 @@ pub fn is_rollable_number(value: &ProjectParamValue) -> bool {
         | V::IntRanged { .. }
         | V::Percent { .. }
         | V::Angle { .. }
-        | V::AngleRanged { .. } => true,
+        | V::AngleRanged { .. }
+        | V::Distance { .. }
+        | V::DistanceRanged { .. } => true,
         V::RangeF32 { bounds, .. } => bounds.is_some(),
         V::RangeI32 { bounds, .. } => bounds.is_some(),
         V::Optional(optional) => is_rollable_number(&optional.value),
@@ -274,9 +287,11 @@ pub fn check_rollable(
         }
         if !is_rollable(value) && range.is_none() {
             let hint = match value {
-                V::Float(_) | V::Int(_) | V::RangeF32 { .. } | V::RangeI32 { .. } => {
-                    " without a #[range]"
-                }
+                V::Float(_)
+                | V::Int(_)
+                | V::Distance { .. }
+                | V::RangeF32 { .. }
+                | V::RangeI32 { .. } => " without a #[range]",
                 _ => "",
             };
             bail!(
@@ -341,9 +356,11 @@ pub fn roll_value(value: &mut ProjectParamValue, mode: RollMode, rng: &mut impl 
     use ProjectParamValue as V;
     let uniform = mode.anywhere();
     match value {
-        V::FloatRanged { val, min, max } | V::Percent { val, min, max } => {
-            *val = uniform_f32(rng, mode.window(*val, *min, *max))
-        }
+        V::FloatRanged { val, min, max }
+        | V::Percent { val, min, max }
+        | V::DistanceRanged {
+            cm: val, min, max, ..
+        } => *val = uniform_f32(rng, mode.window(*val, *min, *max)),
         V::IntRanged { val, min, max } => {
             *val = uniform_i32(rng, mode.window_i32(*val, *min, *max))
         }
@@ -412,7 +429,10 @@ pub fn roll_value_in(
     let floats = float_bounds(value, Some(range));
     let ints = int_bounds(value, Some(range));
     match value {
-        V::Float(val) | V::FloatRanged { val, .. } => {
+        V::Float(val)
+        | V::FloatRanged { val, .. }
+        | V::Distance { cm: val, .. }
+        | V::DistanceRanged { cm: val, .. } => {
             let (lo, hi) = floats.expect("a float has bounds with a range");
             *val = uniform_f32(rng, mode.window(*val, lo, hi))
         }

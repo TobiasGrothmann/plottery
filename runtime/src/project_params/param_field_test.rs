@@ -407,4 +407,38 @@ mod tests {
         let err = Pattern::from_param_value(&ProjectParamValue::DataEnum(data_enum)).unwrap_err();
         assert!(format!("{err:#}").contains("Squares"), "{err:#}");
     }
+
+    #[derive(PlotteryParams, Debug, PartialEq)]
+    struct DistanceParams {
+        #[value(Distance::from_mm(3.0))]
+        pen: Distance,
+        #[value(Distance::from_m(1.0))]
+        #[range(Distance::from_mm(5.0), Distance::from_cm(5.0))]
+        margin: Distance,
+    }
+
+    #[test]
+    fn distance_params_are_cm_and_clamp_to_range() {
+        let list = DistanceParams::param_defaults_list();
+        let by_name = |name: &str| list.iter().find(|p| p.name == name).unwrap().value.clone();
+        assert_eq!(
+            by_name("pen"),
+            ProjectParamValue::Distance {
+                cm: 0.3,
+                unit: DistanceUnit::Centimeters,
+            }
+        );
+        assert_eq!(
+            by_name("margin"),
+            ProjectParamValue::DistanceRanged {
+                cm: 5.0,
+                unit: DistanceUnit::Centimeters,
+                min: 0.5,
+                max: 5.0,
+            }
+        );
+        let params = DistanceParams::new_from_list(list);
+        assert_eq!(params.margin.cm(), 5.0);
+        assert!((params.pen.cm() - 0.3).abs() < 1e-6);
+    }
 }

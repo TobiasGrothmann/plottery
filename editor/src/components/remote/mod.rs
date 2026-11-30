@@ -7,8 +7,7 @@ use std::{
 
 use dioxus::prelude::*;
 use plottery_server_lib::{
-    request_server_state, server_state::ServerState, StateRequestError,
-    Activity,
+    request_server_state, server_state::ServerState, Activity, StateRequestError,
 };
 use tokio::sync::Notify;
 

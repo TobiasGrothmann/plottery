@@ -235,6 +235,23 @@ impl ProjectParamsListWrapper {
                 })
             }
             (
+                ProjectParamValue::Distance { cm, unit }
+                | ProjectParamValue::DistanceRanged { cm, unit, .. },
+                ProjectParamValue::DistanceRanged { min, max, .. },
+            ) => Some(ProjectParamValue::DistanceRanged {
+                cm: cm.clamp(*min, *max),
+                unit: *unit,
+                min: *min,
+                max: *max,
+            }),
+            (
+                ProjectParamValue::DistanceRanged { cm, unit, .. },
+                ProjectParamValue::Distance { .. },
+            ) => Some(ProjectParamValue::Distance {
+                cm: *cm,
+                unit: *unit,
+            }),
+            (
                 ProjectParamValue::RangeF32 { min, max, .. },
                 ProjectParamValue::RangeF32 { bounds, .. },
             ) => {

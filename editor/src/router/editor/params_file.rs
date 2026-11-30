@@ -54,7 +54,10 @@ impl ParamsFile {
         }
         let (params, skipped) = ProjectParamsListWrapper::from_file_bytes(&bytes)?;
         if !skipped.is_empty() {
-            tracing::warn!("Saved params that could not be read: {}", skipped.join(", "));
+            tracing::warn!(
+                "Saved params that could not be read: {}",
+                skipped.join(", ")
+            );
         }
         *last = bytes;
         Ok(Some(params))

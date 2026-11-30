@@ -195,12 +195,21 @@ fn steps_of(
 ) -> Vec<ProjectParamValue> {
     use ProjectParamValue as V;
     match value {
-        V::Float(_) | V::FloatRanged { .. } | V::Percent { .. } => {
+        V::Float(_)
+        | V::FloatRanged { .. }
+        | V::Percent { .. }
+        | V::Distance { .. }
+        | V::DistanceRanged { .. } => {
             let Some((lo, hi)) = float_bounds(value, range) else {
                 return vec![value.clone()];
             };
             varied(value, floats(lo, hi, samples), |step, x| {
-                if let V::Float(val) | V::FloatRanged { val, .. } | V::Percent { val, .. } = step {
+                if let V::Float(val)
+                | V::FloatRanged { val, .. }
+                | V::Percent { val, .. }
+                | V::Distance { cm: val, .. }
+                | V::DistanceRanged { cm: val, .. } = step
+                {
                     *val = x;
                 }
             })

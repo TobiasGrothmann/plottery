@@ -8,6 +8,8 @@ use plottery_lib::{
 use plottery_runtime_macros::PlotteryParams;
 
 use super::angle_unit::AngleUnit;
+use super::distance::Distance;
+use super::distance_unit::DistanceUnit;
 
 use super::curve_2d::Curve2D;
 use super::curve_2d_norm::Curve2DNorm;
@@ -242,6 +244,42 @@ impl RangedParamField for Angle {
         ProjectParamValue::AngleRanged {
             rad: self.to_rad().clamp(min, max),
             unit: AngleUnit::default(),
+            min,
+            max,
+        }
+    }
+}
+
+impl ParamField for Distance {
+    fn default_param_value() -> ProjectParamValue {
+        Distance::default().to_param_value()
+    }
+    fn to_param_value(&self) -> ProjectParamValue {
+        ProjectParamValue::Distance {
+            cm: self.cm(),
+            unit: DistanceUnit::default(),
+        }
+    }
+    fn from_param_value(value: &ProjectParamValue) -> Result<Self, ParamFieldError> {
+        match value {
+            ProjectParamValue::Distance { cm, .. }
+            | ProjectParamValue::DistanceRanged { cm, .. } => Ok(Distance::from_cm(*cm)),
+            other => Err(param_type_mismatch("distance", other)),
+        }
+    }
+}
+
+/// Bounds are distances: `#[range(Distance::from_mm(1.0), Distance::from_cm(5.0))]`.
+impl RangedParamField for Distance {
+    type Bound = Distance;
+    fn default_ranged_param_value(min: Distance, max: Distance) -> ProjectParamValue {
+        Distance::default().to_ranged_param_value(min, max)
+    }
+    fn to_ranged_param_value(&self, min: Distance, max: Distance) -> ProjectParamValue {
+        let (min, max) = (min.cm(), max.cm());
+        ProjectParamValue::DistanceRanged {
+            cm: self.cm().clamp(min, max),
+            unit: DistanceUnit::default(),
             min,
             max,
         }
