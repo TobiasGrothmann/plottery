@@ -31,27 +31,29 @@ pub fn DistanceField(props: LeafProps) -> Element {
 
     rsx! {
         div { class: "DistanceField",
-            div { class: "distance-value reset-target", ondoubleclick: move |_| leaf.reset(),
-                if let Some((min, max)) = bounds {
-                    SliderInput {
-                        value: shown(cm),
-                        min: shown(min),
-                        max: shown(max),
-                        label: "{format_number(live().unwrap_or(shown(cm)))}",
-                        oninput: move |value: f32| live.set(Some(value)),
-                        oncommit: move |value: f32| {
-                            // a click that moved nothing doesn't rerun the project
-                            if live.take().is_some() {
-                                commit(value);
-                            }
-                        },
-                    }
-                } else {
-                    NumberInput {
-                        value: shown(cm),
-                        placeholder: "value",
-                        aria_label: props.param.formatted_name(),
-                        oncommit: commit,
+            div { class: "distance-value",
+                div { class: "reset-target", ondoubleclick: move |_| leaf.reset(),
+                    if let Some((min, max)) = bounds {
+                        SliderInput {
+                            value: shown(cm),
+                            min: shown(min),
+                            max: shown(max),
+                            label: "{format_number(live().unwrap_or(shown(cm)))}",
+                            oninput: move |value: f32| live.set(Some(value)),
+                            oncommit: move |value: f32| {
+                                // a click that moved nothing doesn't rerun the project
+                                if live.take().is_some() {
+                                    commit(value);
+                                }
+                            },
+                        }
+                    } else {
+                        NumberInput {
+                            value: shown(cm),
+                            placeholder: "value",
+                            aria_label: props.param.formatted_name(),
+                            oncommit: commit,
+                        }
                     }
                 }
             }
