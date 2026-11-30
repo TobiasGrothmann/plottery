@@ -72,7 +72,13 @@ when work counts as done.
 Replace the template in `generate.rs`:
 
 - A one-line comment above `Params` saying what the project draws, like the examples have.
-- Only `seed`, `paper` and the two to five params that matter most for the idea. More come later.
+- Only `seed`, `paper`, `draw_frame` and the two to five params that matter most for the idea. More
+  come later.
+- Always add `draw_frame: bool`, off by default, for the cut line as `AGENTS.md` describes under
+  Conventions. The template draws the paper edge unconditionally; don't keep that.
+- Fit the finished drawing into the inner rect, as Conventions also describe. Usually scale it to
+  fill the inner rect, so params like a cell size or a count never leave the drawing smaller than
+  the margin allows. Skip that only when the size is meant literally, like a fixed scale.
 - The simplest version that shows the composition. Shortcuts are fine (straight lines before splines,
   a fixed count before a density field), but split it into small functions per element so each part
   can be refined on its own.
