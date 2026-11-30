@@ -6,7 +6,7 @@ mod tests {
     };
 
     use crate::{
-        AngleUnit, ParamField, ProjectParam, ProjectParamDataEnum, ProjectParamEnum,
+        AngleUnit, DistanceUnit, ParamField, ProjectParam, ProjectParamDataEnum, ProjectParamEnum,
         ProjectParamFile, ProjectParamOptional, ProjectParamSeed, ProjectParamStruct,
         ProjectParamValue as Value, ProjectParamVariant, ProjectParamVec, ProjectParamsListWrapper,
         RangedParamField,
@@ -512,5 +512,39 @@ mod tests {
             error(&mut params, "pattern.nope", "1"),
             "'pattern' is Random, which has no fields"
         );
+    }
+
+    #[test]
+    fn distance_reads_any_unit_and_prints_its_own() {
+        let mut distance = Value::Distance {
+            cm: 0.0,
+            unit: DistanceUnit::Millimeters,
+        };
+        distance.set_from_text("1.2cm").unwrap();
+        assert_eq!(distance.to_text(), "12mm");
+        distance.set_from_text("0.5m").unwrap();
+        assert_eq!(distance.to_text(), "500mm");
+        distance.set_from_text("5mm").unwrap();
+        assert_eq!(distance.to_text(), "5mm");
+        distance.set_from_text("7").unwrap();
+        assert_eq!(distance.to_text(), "7mm");
+        assert!(distance.set_from_text("5in").is_err());
+    }
+
+    #[test]
+    fn ranged_distance_rejects_text_outside_its_range() {
+        let mut distance = Value::DistanceRanged {
+            cm: 1.0,
+            unit: DistanceUnit::Centimeters,
+            min: 0.0,
+            max: 5.0,
+        };
+        distance.set_from_text("2mm").unwrap();
+        assert_eq!(distance.to_text(), "0.2cm");
+        assert_eq!(
+            distance.set_from_text("1m").unwrap_err().to_string(),
+            "1m is outside 0cm..5cm"
+        );
+        assert_eq!(distance.to_text(), "0.2cm");
     }
 }

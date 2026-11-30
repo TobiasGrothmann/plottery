@@ -8,6 +8,8 @@ use plottery_lib::{
 };
 
 use super::angle_unit::AngleUnit;
+use super::distance::Distance;
+use super::distance_unit::DistanceUnit;
 use super::project_param::ProjectParam;
 use super::project_param_data_enum::ProjectParamDataEnum;
 use super::project_param_value::ProjectParamValue;
@@ -35,6 +37,9 @@ impl ProjectParamValue {
             }
             Self::Angle { rad, unit } | Self::AngleRanged { rad, unit, .. } => {
                 unit.text(Angle::from_rad(*rad))
+            }
+            Self::Distance { cm, unit } | Self::DistanceRanged { cm, unit, .. } => {
+                unit.text(Distance::from_cm(*cm))
             }
             Self::Percent { val, .. } => format!("{}%", short_float(*val)),
             Self::V2(v) => format!("{},{}", v.x, v.y),
@@ -104,6 +109,15 @@ impl ProjectParamValue {
                     bail!("{text} is outside {}..{}", bound(*min), bound(*max));
                 }
                 *rad = value;
+            }
+            Self::Distance { cm, unit } => *cm = parse_distance(text, *unit)?,
+            Self::DistanceRanged { cm, unit, min, max } => {
+                let value = parse_distance(text, *unit)?;
+                if !(value >= *min && value <= *max) {
+                    let bound = |cm: f32| unit.text(Distance::from_cm(cm));
+                    bail!("{text} is outside {}..{}", bound(*min), bound(*max));
+                }
+                *cm = value;
             }
             Self::Percent { val, min, max } => {
                 let text = text.trim();
@@ -339,6 +353,18 @@ fn parse_angle(text: &str, unit: AngleUnit) -> Result<f32> {
     let value: f32 = parse(number)
         .map_err(|_| anyhow!("'{text}' is not an angle, use e.g. 45deg, 0.25rot or 1.2rad"))?;
     Ok(unit.to_angle(value).to_rad())
+}
+
+/// Centimeters from `5mm`, `1.2cm` or `0.5m`; a plain number is in `unit`.
+fn parse_distance(text: &str, unit: DistanceUnit) -> Result<f32> {
+    let text = text.trim();
+    let (number, unit) = DistanceUnit::ALL
+        .iter()
+        .find_map(|u| text.strip_suffix(u.short_name()).map(|n| (n, *u)))
+        .unwrap_or((text, unit));
+    let value: f32 = parse(number.trim())
+        .map_err(|_| anyhow!("'{text}' is not a distance, use e.g. 5mm, 1.2cm or 0.5m"))?;
+    Ok(unit.to_distance(value).cm())
 }
 
 /// `Helvetica Neue`, `Helvetica Neue:700`, `Helvetica Neue:italic` or `Helvetica Neue:700:italic`.

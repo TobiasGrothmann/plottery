@@ -67,7 +67,7 @@ and runs with the user's param values, so a render shows what the user sees.
 
 - `plottery params` prints one line per param: `name: type = value   (range or variants, default)   doc`.
   Each name and value is valid for `--set NAME=VALUE`; nested fields are `glow.radius`, list items
-  `points.0`, fields of an enum's selected variant `pattern.cols` (select it first: `pattern=Grid`). Angles are `45deg`, vectors `1.5,2`, ranges `2..5`, colors `#rrggbb`, paper `A3 landscape`,
+  `points.0`, fields of an enum's selected variant `pattern.cols` (select it first: `pattern=Grid`). Angles are `45deg`, distances `5mm`, `1.2cm` or `0.5m`, vectors `1.5,2`, ranges `2..5`, colors `#rrggbb`, paper `A3 landscape`,
   options `on`/`off`. File paths are relative to the project root.
 - `--set` and `--defaults` (the code's `#[value]`s) apply to that one command and never change the
   user's saved values. Use `params --set ...` to check an override before rendering.
@@ -157,13 +157,14 @@ constants in code. Where to find out what is possible, all in `plottery_runtime`
 - **Field types:** `src/project_params/param_field.rs`. Every `impl ParamField for T` is a usable field
   type. Types with `impl RangedParamField` also accept `#[range(min, max)]`.
 - **Attributes:** the docs on `PlotteryParams` and `PlotteryEnum` in `plottery_runtime_macros/src/lib.rs`.
-- **Using a value:** each type's own docs and methods. Project-only types like `Seed`, `Percent`, the
+- **Using a value:** each type's own docs and methods. Project-only types like `Seed`, `Percent`, `Distance`, the
   curves and the image and svg paths live in `src/project_params/`, the rest in `plottery_lib`.
 - **Example:** `cargo_project_template/src/generate.rs` in `plottery_project`, the code every new project starts from.
 
 Choosing well:
 
-- Use the most specific type: `Angle` instead of an `f32` in radians, `Percent` instead of an `f32`
+- Use the most specific type: `Angle` instead of an `f32` in radians, `Distance` instead of an `f32`
+  in cm for a length the user sets (pen width, margin, spacing), `Percent` instead of an `f32`
   from 0 to 1 for a share or probability, `Range` for a random min/max, `Ramp` for a value that goes
   from one number to another across the drawing, `V2` for a position, `Rect`
   for a region (`Option<Rect>` when the default is the whole frame), `Seed` for randomness,

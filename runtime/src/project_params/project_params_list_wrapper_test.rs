@@ -687,4 +687,31 @@ mod tests {
         let received: ProjectParamsListWrapper = postcard::from_bytes(&bytes).unwrap();
         assert_eq!(no_pick_flags(&received.list), expected);
     }
+
+    #[test]
+    fn test_combine_distance_keeps_unit_and_clamps() {
+        use crate::DistanceUnit;
+        let distance = |cm, unit| ProjectParamValue::Distance { cm, unit };
+        let ranged = |cm, unit, min, max| ProjectParamValue::DistanceRanged { cm, unit, min, max };
+        let old = vec![
+            ProjectParam::new("pen", distance(0.3, DistanceUnit::Millimeters)),
+            ProjectParam::new("margin", distance(9.0, DistanceUnit::Meters)),
+            ProjectParam::new("gap", ranged(2.0, DistanceUnit::Millimeters, 0.0, 5.0)),
+        ];
+        let new = vec![
+            ProjectParam::new("pen", distance(1.0, DistanceUnit::Centimeters)),
+            ProjectParam::new("margin", ranged(0.0, DistanceUnit::Centimeters, 0.0, 5.0)),
+            ProjectParam::new("gap", distance(0.0, DistanceUnit::Centimeters)),
+        ];
+        let combined = ProjectParamsListWrapper::new_combined(&old, &new);
+        let values: Vec<_> = combined.list.into_iter().map(|p| p.value).collect();
+        assert_eq!(
+            values,
+            vec![
+                distance(0.3, DistanceUnit::Millimeters),
+                ranged(5.0, DistanceUnit::Meters, 0.0, 5.0),
+                distance(2.0, DistanceUnit::Millimeters),
+            ]
+        );
+    }
 }

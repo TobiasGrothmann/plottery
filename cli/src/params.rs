@@ -1,5 +1,5 @@
 use plottery_lib::Angle;
-use plottery_runtime::{ProjectParam, ProjectParamValue as Value};
+use plottery_runtime::{Distance, ProjectParam, ProjectParamValue as Value};
 use std::collections::HashSet;
 
 /// One printed line: a param or nested field addressed by its dotted path.
@@ -174,6 +174,10 @@ fn constraint(value: &Value) -> Option<String> {
             let bound = |rad: f32| unit.text(Angle::from_rad(rad));
             Some(format!("{}..{}", bound(*min), bound(*max)))
         }
+        Value::DistanceRanged { unit, min, max, .. } => {
+            let bound = |cm: f32| unit.text(Distance::from_cm(cm));
+            Some(format!("{}..{}", bound(*min), bound(*max)))
+        }
         Value::RangeF32 {
             bounds: Some((low, high)),
             ..
@@ -202,6 +206,10 @@ fn same_value(a: &Value, b: &Value) -> bool {
                     || same_value(&a.value, &b.value))
         }
         (Value::DataEnum(a), Value::DataEnum(b)) => a.selected == b.selected,
+        (
+            Value::Distance { cm: a, .. } | Value::DistanceRanged { cm: a, .. },
+            Value::Distance { cm: b, .. } | Value::DistanceRanged { cm: b, .. },
+        ) => a == b,
         (Value::Vec(a), Value::Vec(b)) => a.items.len() == b.items.len(),
         _ => a == b,
     }

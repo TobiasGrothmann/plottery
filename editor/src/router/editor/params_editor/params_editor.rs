@@ -19,6 +19,7 @@ use crate::router::editor::{
         bool_field::BoolField,
         color_field::ColorField,
         curve_2d_field::Curve2DField,
+        distance_field::DistanceField,
         easing_field::EasingField,
         enum_field::EnumField,
         file_field::FileField,
@@ -195,6 +196,9 @@ fn render_leaf_param(param: ProjectParam, path: Vec<String>, ctx: EditorCtx) -> 
         }
         ProjectParamValue::Angle { .. } | ProjectParamValue::AngleRanged { .. } => {
             leaf!(AngleField)
+        }
+        ProjectParamValue::Distance { .. } | ProjectParamValue::DistanceRanged { .. } => {
+            leaf!(DistanceField)
         }
         ProjectParamValue::Percent { .. } => leaf!(PercentField),
         ProjectParamValue::V2(_) | ProjectParamValue::V2i(_) => leaf!(V2Field),

@@ -2,6 +2,7 @@ use anyhow::Result;
 use plottery_lib::{ColorRgb, Easing, Paper, Rect, SystemFont, V2i, V2};
 
 use super::angle_unit::AngleUnit;
+use super::distance_unit::DistanceUnit;
 use super::param_field::param_type_mismatch;
 use super::project_param::ProjectParam;
 use super::project_param_file::ProjectParamFile;
@@ -79,6 +80,18 @@ pub enum ProjectParamValue {
         min: f32,
         max: f32,
     },
+    /// A `Distance` in cm, shown in `unit`.
+    Distance {
+        cm: f32,
+        unit: DistanceUnit,
+    },
+    /// A `Distance` with `#[range]`, all in cm.
+    DistanceRanged {
+        cm: f32,
+        unit: DistanceUnit,
+        min: f32,
+        max: f32,
+    },
 }
 
 fn same_schema_list(left: &[ProjectParam], right: &[ProjectParam]) -> bool {
@@ -97,6 +110,10 @@ impl ProjectParamValue {
             (
                 Self::Angle { .. } | Self::AngleRanged { .. },
                 Self::Angle { .. } | Self::AngleRanged { .. },
+            ) => true,
+            (
+                Self::Distance { .. } | Self::DistanceRanged { .. },
+                Self::Distance { .. } | Self::DistanceRanged { .. },
             ) => true,
             (Self::Struct(left), Self::Struct(right)) => {
                 same_schema_list(&left.fields, &right.fields)
@@ -168,6 +185,9 @@ impl ProjectParamValue {
             ProjectParamValue::DataEnum(_) => "enum".to_string(),
             ProjectParamValue::Percent { .. } => "percent".to_string(),
             ProjectParamValue::Rect(_) => "rect".to_string(),
+            ProjectParamValue::Distance { .. } | ProjectParamValue::DistanceRanged { .. } => {
+                "distance".to_string()
+            }
         }
     }
 }
