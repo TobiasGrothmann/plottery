@@ -483,6 +483,39 @@ mod test_layer {
     }
 
     #[test]
+    fn combine_shapes_joins_equal_ends_at_any_position() {
+        use rand::RngExt;
+        let mut rng = rand::rngs::StdRng::seed_from_u64(13);
+        let mut joined = 0;
+        for i in 0..20_000 {
+            // on a cell border of the join index (multiples of the tolerance), or anywhere on the paper
+            let mut coordinate = || match i % 2 {
+                0 => rng.random_range(-1_000_000..1_000_000) as f32 * LENGTH_TOLERANCE,
+                _ => rng.random_range(-100.0..100.0),
+            };
+            let end = V2::new(coordinate(), coordinate());
+            let offset = V2::new(rng.random_range(-1.0..1.0), rng.random_range(-1.0..1.0));
+            let start = end + offset * (LENGTH_TOLERANCE * 0.499);
+            // far from the origin rounding can move `start` further away than the tolerance
+            if start != end {
+                continue;
+            }
+            joined += 1;
+
+            let layer = Layer::new_from([
+                Path::line(end - V2::new(1.0, 0.0), end),
+                Path::line(start, start + V2::new(1.0, 0.0)),
+            ]);
+            assert_eq!(
+                layer.combine_shapes_flat(None).len(),
+                1,
+                "{end:?} and {start:?}"
+            );
+        }
+        assert!(joined > 10_000);
+    }
+
+    #[test]
     fn combine_shapes_angle_end_to_start() {
         let mut a = Layer::new();
         a.push(Path::new_from(vec![V2::new(0.0, 0.0), V2::new(1.0, 0.0)]));

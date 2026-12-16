@@ -551,3 +551,7 @@ impl ClosestPoint for Rect {
             .closest_point(SampleSettings::default(), point)
     }
 }
+
+#[cfg(kani)]
+#[path = "rect_kani.rs"]
+mod kani_proofs;

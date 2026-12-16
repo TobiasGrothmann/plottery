@@ -131,3 +131,7 @@ pub(crate) fn resample_even(
         })
         .collect()
 }
+
+#[cfg(kani)]
+#[path = "segment_kani.rs"]
+mod kani_proofs;

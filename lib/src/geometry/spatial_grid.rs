@@ -213,3 +213,7 @@ fn mean_spacing<T>(entries: &[(V2, T)]) -> f32 {
         1.0
     }
 }
+
+#[cfg(kani)]
+#[path = "spatial_grid_kani.rs"]
+mod kani_proofs;

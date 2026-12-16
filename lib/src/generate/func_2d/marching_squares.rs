@@ -130,3 +130,7 @@ impl MarchingSquares {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "marching_squares_kani.rs"]
+mod kani_proofs;
