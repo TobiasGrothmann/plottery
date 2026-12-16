@@ -267,3 +267,7 @@ impl From<f32> for Angle {
         Self { rad }
     }
 }
+
+#[cfg(kani)]
+#[path = "angle_kani.rs"]
+mod kani_proofs;

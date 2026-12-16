@@ -421,3 +421,7 @@ impl ClosestPoint for Circle {
         Some(self.center + direction.normalize_to(self.radius))
     }
 }
+
+#[cfg(kani)]
+#[path = "circle_kani.rs"]
+mod kani_proofs;

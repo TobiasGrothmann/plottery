@@ -2,6 +2,8 @@
 mod test_circle {
     use std::f32::consts::PI;
 
+    use rand::{rngs::StdRng, RngExt, SeedableRng};
+
     use crate::{
         traits::{fit::Alignment, ClosestPoint, Fit, Scale, Scale2D},
         Angle, BoundingBox, Circle, Path, Plottable, SampleSettings, LENGTH_TOLERANCE, V2,
@@ -203,6 +205,38 @@ mod test_circle {
         ] {
             assert!(path.len() <= c.to_path(ss).len());
             assert!(path.iter().all(|p| p.x.is_finite() && p.y.is_finite()));
+        }
+    }
+
+    #[test]
+    fn intersections_of_nearly_tangent_circles_are_on_both_circles() {
+        let mut rng = StdRng::seed_from_u64(11);
+        for i in 0..20_000 {
+            // a small circle of 0.1 to 10 cm and one that is 1 to 50 cm bigger
+            let small = 10f32.powf(rng.random_range(-1.0..1.0));
+            let big = small + 10f32.powf(rng.random_range(0.0..1.7));
+            // a hair less than touching from the outside (even) or more than touching from the inside (odd)
+            let gap = 10f32.powf(rng.random_range(-8.0..-2.0));
+            let dist = if i % 2 == 0 {
+                (big + small) * (1.0 - gap)
+            } else {
+                (big - small) * (1.0 + gap)
+            };
+            let center = V2::new(rng.random_range(0.0..100.0), rng.random_range(0.0..100.0));
+            let direction = Angle::from_rad(rng.random_range(0.0..2.0 * PI));
+            let a = Circle::new(center, big);
+            let b = Circle::new(center + V2::polar(direction, dist), small);
+
+            for (first, second) in [(a, b), (b, a)] {
+                for point in first.intersections(&second) {
+                    let off = |circle: Circle| (point.dist(circle.center) - circle.radius).abs();
+                    // NaN fails the comparison too
+                    assert!(
+                        off(a) < 0.01 && off(b) < 0.01,
+                        "{point:?} of {a:?} and {b:?}"
+                    );
+                }
+            }
         }
     }
 }

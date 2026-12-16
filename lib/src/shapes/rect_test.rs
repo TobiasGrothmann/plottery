@@ -156,4 +156,14 @@ mod test_rect {
             rotated.points(SampleSettings::default())
         );
     }
+
+    #[test]
+    fn rounded_corners_with_zero_radius_is_the_rect() {
+        let rect = Rect::new(V2::new(1.0, 2.0), V2::new(4.0, 4.0));
+        let path = rect
+            .rounded_corners(0.0, SampleSettings::default())
+            .unwrap();
+        assert!(!path.is_empty());
+        assert!(path.iter().all(|p| rect.corners().contains(p)), "{path:?}");
+    }
 }

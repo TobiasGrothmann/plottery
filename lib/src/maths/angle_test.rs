@@ -133,6 +133,14 @@ mod test_angle {
     }
 
     #[test]
+    fn positive_of_a_tiny_negative_angle_is_less_than_a_full_turn() {
+        for rad in [-1e-3, -1e-9, -1e-20, -f32::MIN_POSITIVE] {
+            let positive = Angle::from_rad(rad).positive().to_rad();
+            assert!((0.0..2.0 * PI).contains(&positive), "{rad}: {positive}");
+        }
+    }
+
+    #[test]
     fn with_smallest_rotation() {
         let a = Angle::from_degrees(10.0);
 

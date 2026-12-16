@@ -75,4 +75,19 @@ mod test_spatial_grid {
             }
         }
     }
+
+    // `Layer::optimize` removes every end it has drawn and never ends when that fails
+    #[test]
+    fn entries_at_points_that_are_not_finite_can_be_removed() {
+        for point in [
+            V2::new(f32::NAN, 0.0),
+            V2::new(0.0, f32::INFINITY),
+            V2::new(f32::NEG_INFINITY, f32::NAN),
+        ] {
+            let mut grid = SpatialGrid::new(1.0);
+            grid.insert(point, 7);
+            assert!(grid.remove(point, &7), "remove({point:?})");
+            assert!(grid.is_empty());
+        }
+    }
 }

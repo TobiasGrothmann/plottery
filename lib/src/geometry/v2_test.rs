@@ -371,4 +371,23 @@ mod test_v2 {
             .count();
         assert!((inner as f32 / n as f32 - 0.5).abs() < 0.05);
     }
+
+    #[test]
+    fn angle_just_below_the_x_axis_is_less_than_a_full_turn() {
+        for y in [-1e-3, -1e-9, -1e-20, -f32::MIN_POSITIVE] {
+            let angle = V2::new(1.0, y).angle().to_rad();
+            assert!(
+                (0.0..2.0 * std::f32::consts::PI).contains(&angle),
+                "y = {y}: {angle}"
+            );
+        }
+    }
+
+    #[test]
+    fn zero_vectors_give_finite_results() {
+        let is_finite = |v: V2| v.x.is_finite() && v.y.is_finite();
+        assert!(is_finite(V2::zero().normalize_to(2.0)));
+        assert!(is_finite(V2::zero().clamp_len(1.0, 2.0)));
+        assert!(is_finite(V2::new(1.0, 1.0).project_onto(V2::zero())));
+    }
 }

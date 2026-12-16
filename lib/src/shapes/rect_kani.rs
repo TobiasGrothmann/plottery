@@ -28,6 +28,11 @@ fn new_orders_corners() {
 }
 
 #[kani::proof]
+fn new_from_center_orders_corners() {
+    assert!(corners_ordered(&Rect::new_from_center(any_v2(), any_v2())));
+}
+
+#[kani::proof]
 fn square_around_orders_corners() {
     assert!(corners_ordered(&Rect::square_around(any_v2(), any_coord())));
 }

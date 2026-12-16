@@ -2,7 +2,11 @@
 mod test_line {
     #[cfg(test)]
     mod tests {
-        use crate::{Line, LineIntersection, PointLineRelation, V2};
+        use std::f32::consts::PI;
+
+        use rand::{rngs::StdRng, RngExt, SeedableRng};
+
+        use crate::{Angle, Line, LineIntersection, PointLineRelation, V2};
 
         #[test]
         fn point_relation() {
@@ -201,6 +205,47 @@ mod test_line {
                 assert_eq!(r[0], V2::xy(0.25));
                 assert_eq!(r[1], V2::xy(0.5));
                 assert_eq!(r[2], V2::xy(0.75));
+            }
+        }
+
+        /// Where the lines through two segments cross, computed in `f64`.
+        fn crossing_f64(a: Line, b: Line) -> (f64, f64) {
+            let f = |v: V2| (f64::from(v.x), f64::from(v.y));
+            let (p, q) = (f(a.from), f(b.from));
+            let r = (f(a.to).0 - p.0, f(a.to).1 - p.1);
+            let s = (f(b.to).0 - q.0, f(b.to).1 - q.1);
+            let t = ((q.0 - p.0) * s.1 - (q.1 - p.1) * s.0) / (r.0 * s.1 - r.1 * s.0);
+            (p.0 + t * r.0, p.1 + t * r.1)
+        }
+
+        #[test]
+        fn intersection_of_short_segments_anywhere_on_the_paper() {
+            let mut rng = StdRng::seed_from_u64(7);
+            // 0.02 cm is the segment length of curves at the default 50 points per cm
+            for (origin, length) in [(0.0, 0.02), (20.0, 0.02), (100.0, 0.02), (100.0, 0.2)] {
+                for _ in 0..2000 {
+                    // two segments through `point`, both crossing in their middle 60 %
+                    let point = V2::new(
+                        origin + rng.random_range(0.0..5.0),
+                        origin + rng.random_range(0.0..5.0),
+                    );
+                    let angle = rng.random_range(0.0..PI);
+                    let [a, b] = [angle, angle + rng.random_range(0.3..PI - 0.3)].map(|angle| {
+                        let along = V2::polar(Angle::from_rad(angle), length);
+                        let before = rng.random_range(0.2..0.8);
+                        Line::new(point - along * before, point + along * (1.0 - before))
+                    });
+
+                    let LineIntersection::Intersection(found) = a.intersection(b) else {
+                        panic!("missed the crossing of {a:?} and {b:?}");
+                    };
+                    let (x, y) = crossing_f64(a, b);
+                    let error = (f64::from(found.x) - x).hypot(f64::from(found.y) - y);
+                    assert!(
+                        error < 1e-4,
+                        "{found:?} is {error} cm from the crossing of {a:?} and {b:?}"
+                    );
+                }
             }
         }
     }

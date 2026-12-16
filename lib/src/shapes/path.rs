@@ -615,3 +615,7 @@ impl From<Line> for Path {
         Path::line(line.from, line.to)
     }
 }
+
+#[cfg(kani)]
+#[path = "path_kani.rs"]
+mod kani_proofs;

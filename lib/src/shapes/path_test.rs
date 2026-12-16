@@ -371,4 +371,44 @@ mod test_path {
         assert!(!p.contains_point(V2::new(-0.5, 0.5)));
         assert!(!p.contains_point(V2::new(0.5, -0.5)));
     }
+
+    #[test]
+    fn arc_without_sweep_or_radius_is_its_start_point() {
+        let (center, sample) = (V2::new(1.0, -2.0), SampleSettings::default());
+        let on_circle = center + V2::new(0.0, 2.0);
+
+        let no_sweep = Path::arc(Angle::up_cc(), Angle::up_cc(), center, 2.0, sample);
+        let no_radius = Path::arc(Angle::zero(), Angle::up_cc(), center, 0.0, sample);
+        let between_equal_points = Path::arc_between(center, 2.0, on_circle, on_circle, sample);
+
+        for (arc, expected) in [
+            (no_sweep, on_circle),
+            (no_radius, center),
+            (between_equal_points, on_circle),
+        ] {
+            assert!(!arc.is_empty());
+            assert!(arc.iter().all(|p| *p == expected), "{arc:?}");
+        }
+    }
+
+    #[test]
+    fn crossing_outlines_intersect_anywhere_on_the_paper() {
+        let sample = SampleSettings::default();
+        // 0, the middle of an A4 sheet, the far corner of an A0 sheet
+        for origin in [0.0, 20.0, 100.0] {
+            let a = Circle::new(V2::xy(origin), 2.0).to_path(sample);
+            for step in 0..50 {
+                let center = V2::xy(origin) + V2::new(2.0 + step as f32 * 0.01, 1.0);
+                let b = Circle::new(center, 2.0).to_path(sample);
+                assert!(
+                    a.intersects_path(&b),
+                    "circles around {origin}, step {step}"
+                );
+                assert!(
+                    b.intersects_path(&a),
+                    "circles around {origin}, step {step}"
+                );
+            }
+        }
+    }
 }
