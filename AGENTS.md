@@ -56,6 +56,7 @@ A **Plottery Project** is a user-created artwork generator: a standalone Cargo p
 ## File Conventions
 
 - Tests: `foo_test.rs` next to `foo.rs`, wrapped in a `#[cfg(test)]` module and registered with `mod foo_test;` in the parent `mod.rs`.
+- Kani proofs: `foo_kani.rs` next to `foo.rs`, included from the end of `foo.rs`, see DEVELOPMENT.md "Kani proofs".
 - Serialization formats: `.plotl` (layers), `.plotp` (params), `.plots` (plot settings), `.plottery` (project config). The three binary ones start with a header of 4 magic bytes and a `u16` format version (`lib/src/composition/file_header.rs`); bump the version when the layout after it changes. `.plotp` files hold the user's values in every project, so a bump there comes with a migration that runs on reading: freeze the old value types into `params_file_vN.rs` like `runtime/src/project_params/params_file_v2.rs` and decode records of that version with them in `params_file_format.rs`.
 
 ## Testing
@@ -76,7 +77,7 @@ cargo test -p <package>
 
 ## Tools
 
-Building, local checkouts in projects, examples, tests, pre-release checks and releasing: see `DEVELOPMENT.md`. Scripts live in `scripts/`.
+Building, local checkouts in projects, examples, tests, Kani proofs, pre-release checks and releasing: see `DEVELOPMENT.md`. Scripts live in `scripts/`.
 
 ## Common Pitfalls
 

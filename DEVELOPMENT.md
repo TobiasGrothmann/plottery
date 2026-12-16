@@ -50,6 +50,26 @@ cargo test --workspace
 
 The `lib`, `runtime` and `project` READMEs are their crates' docs.rs front pages, so their code blocks run as doctests too. Links in them must be absolute GitHub URLs, docs.rs does not resolve relative ones.
 
+## Kani proofs
+
+[Kani](https://model-checking.github.io/kani/) checks a property for every input instead of sampled ones. The lib uses it for integer and comparison logic, like index bounds, lookup tables and type invariants. It only approximates `sin`, `cos`, `sqrt` and `%` on floats, and proofs with several float divisions do not finish, so that geometry is covered by seeded tests against a reference (brute force or the same maths in `f64`).
+
+```sh
+cargo install --locked kani-verifier && cargo kani setup   # once
+./scripts/kani.sh                 # all proofs
+./scripts/kani.sh ring_cells      # proofs whose name contains this
+```
+
+The proofs of `foo.rs` are in `foo_kani.rs` next to it, included from the end of `foo.rs` so they can use private items:
+
+```rust
+#[cfg(kani)]
+#[path = "foo_kani.rs"]
+mod kani_proofs;
+```
+
+Loops need a bound (`#[kani::unwind(n)]`), and inputs a range that keeps the solver fast; say in a comment what a range leaves out.
+
 ## Pre-Release Checks
 
 Before releasing, validate (tests, clippy, examples, docs) with:

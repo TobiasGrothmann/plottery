@@ -20,6 +20,10 @@ voronoi = ["dep:voronoice"]
 [package.metadata.docs.rs]
 all-features = true
 
+[lints.rust]
+# set by `cargo kani`, see DEVELOPMENT.md "Kani proofs"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
 [dependencies]
 plottery_fonts = { path = "../fonts", version = "^0.23.6", optional = true }
 geo = { version = "0.33.1", default-features = false, features = ["multithreading"] }
