@@ -67,14 +67,23 @@ impl Circle {
             }
         }
 
-        // regular two intersections
-        let a = (self.radius.powi(2) - other.radius.powi(2) + dist.powi(2)) / (2.0 * dist);
-        let x2 = self.center.x + delta.x * a / dist;
-        let y2 = self.center.y + delta.y * a / dist;
-        let h = (self.radius.powi(2) - a.powi(2)).sqrt();
-        let rx = -delta.y * (h / dist);
-        let ry = delta.x * (h / dist);
-        vec![V2::new(x2 + rx, y2 + ry), V2::new(x2 - rx, y2 - ry)]
+        // regular two intersections, in f64: for nearly tangent circles the difference of the squares is all rounding in f32
+        let (radius, other_radius) = (self.radius as f64, other.radius as f64);
+        let (center_x, center_y) = (self.center.x as f64, self.center.y as f64);
+        let (delta_x, delta_y) = (
+            other.center.x as f64 - center_x,
+            other.center.y as f64 - center_y,
+        );
+        let dist = delta_x.hypot(delta_y);
+        // along the line of the centers to the chord, and half the chord across it
+        let a = (radius.powi(2) - other_radius.powi(2) + dist.powi(2)) / (2.0 * dist);
+        let h = (radius.powi(2) - a.powi(2)).max(0.0).sqrt();
+        let (x2, y2) = (center_x + delta_x * a / dist, center_y + delta_y * a / dist);
+        let (rx, ry) = (-delta_y * (h / dist), delta_x * (h / dist));
+        vec![
+            V2::new((x2 + rx) as f32, (y2 + ry) as f32),
+            V2::new((x2 - rx) as f32, (y2 - ry) as f32),
+        ]
     }
 
     /// Point on the circle at `angle`.
@@ -188,7 +197,7 @@ impl Circle {
         pen_width: f32,
         sample_settings: SampleSettings,
     ) -> super::Path {
-        if self.radius <= pen_width * 0.5 {
+        if pen_width <= LENGTH_TOLERANCE || self.radius <= pen_width * 0.5 {
             return Path::new_from(self.points_from_angle(Angle::down_cw(), sample_settings));
         }
 
@@ -380,6 +389,16 @@ impl Rotate90 for Circle {
     fn rotate_270(&self) -> Self {
         self.map_center(|c| c.rotate_270())
     }
+    // around a pivot the center turns like a point: the default rounds differently for a half turn
+    fn rotate_90_around(&self, pivot: V2) -> Self {
+        self.map_center(|c| c.rotate_90_around(pivot))
+    }
+    fn rotate_180_around(&self, pivot: V2) -> Self {
+        self.map_center(|c| c.rotate_180_around(pivot))
+    }
+    fn rotate_270_around(&self, pivot: V2) -> Self {
+        self.map_center(|c| c.rotate_270_around(pivot))
+    }
 }
 
 impl Translate for Circle {
@@ -390,7 +409,8 @@ impl Translate for Circle {
 
 impl Scale for Circle {
     fn scale(&self, scale: f32) -> Self {
-        Circle::new(self.center * scale, self.radius * scale)
+        // a negative factor mirrors the circle through the origin, its radius stays positive
+        Circle::new(self.center * scale, self.radius * scale.abs())
     }
 }
 

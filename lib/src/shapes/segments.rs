@@ -1,6 +1,6 @@
 use itertools::Itertools;
 
-use crate::{Circle, Line, LineIntersection, PointLineRelation, Rect, V2};
+use crate::{Circle, Line, LineIntersection, Plottable, PointLineRelation, Rect, V2};
 
 /// Consecutive points as segments.
 pub(super) fn segments(points: &[V2]) -> impl Iterator<Item = Line> + Clone + '_ {
@@ -27,6 +27,12 @@ pub(super) fn any_segments_touch(
 ) -> bool {
     a.into_iter()
         .any(|a| b.clone().any(|b| segments_intersect_or_touch(a, b)))
+}
+
+/// True if `point` is on `segment`, its ends included.
+pub(super) fn segment_contains_point(segment: Line, point: V2) -> bool {
+    Rect::new(segment.from, segment.to).contains_point(point)
+        && segment.point_relation(point) == PointLineRelation::OnLine
 }
 
 /// True if `segment` reaches the boundary of `circle`: it comes within the radius and is not fully inside.

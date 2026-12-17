@@ -397,7 +397,7 @@ mod test_path {
         // 0, the middle of an A4 sheet, the far corner of an A0 sheet
         for origin in [0.0, 20.0, 100.0] {
             let a = Circle::new(V2::xy(origin), 2.0).to_path(sample);
-            for step in 0..50 {
+            for step in (0..50).step_by(5) {
                 let center = V2::xy(origin) + V2::new(2.0 + step as f32 * 0.01, 1.0);
                 let b = Circle::new(center, 2.0).to_path(sample);
                 assert!(

@@ -8,7 +8,9 @@ use std::{
 };
 
 use super::containment::contains_shape_by_variant;
-use super::segments::{any_segments_touch, ray_cast_inside, segment_touches_circle, segments};
+use super::segments::{
+    any_segments_touch, ray_cast_inside, segment_contains_point, segment_touches_circle, segments,
+};
 use crate::{
     geometry::TransformMatrix,
     traits::{bounds_may_touch, ClosestPoint, Scale, Scale2D, Transform, Translate},
@@ -182,8 +184,13 @@ impl Path {
 
         (0..=num_points)
             .map(|i| {
-                let rot = from + (to - from) * (i as f32 / num_points as f32);
-                center + V2::polar(rot, radius)
+                // an arc without sweep or radius has no steps and is its start point
+                let t = if num_points == 0 {
+                    0.0
+                } else {
+                    i as f32 / num_points as f32
+                };
+                center + V2::polar(from + (to - from) * t, radius)
             })
             .collect()
     }
@@ -392,7 +399,10 @@ impl Plottable for Path {
     }
 
     fn contains_point(&self, point: V2) -> bool {
-        ray_cast_inside(self.points.iter().circular_tuple_windows(), point)
+        // the outline is inside like that of a rect or a circle; the ray cast alone takes only its left and lower parts
+        let mut outline = self.points.iter().circular_tuple_windows();
+        outline.any(|(from, to)| segment_contains_point(Line::new(*from, *to), point))
+            || ray_cast_inside(self.points.iter().circular_tuple_windows(), point)
     }
 
     fn reduce_points(&self, aggression_factor: f32) -> Self {

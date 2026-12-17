@@ -43,10 +43,7 @@ impl Rect {
         Shape::Rect(Rect::new(bl, tr))
     }
     pub fn new_from_center(center: V2, size: V2) -> Self {
-        Self {
-            bot_left: center - size * 0.5,
-            top_right: center + size * 0.5,
-        }
+        Self::new(center - size * 0.5, center + size * 0.5)
     }
     pub fn new_shape_from_center(center: V2, size: V2) -> Shape {
         Shape::Rect(Rect::new_from_center(center, size))
@@ -269,7 +266,10 @@ impl Rect {
     pub fn filled_criss_cross(&self, pen_width: f32) -> super::Path {
         let outer_border = self.points(SampleSettings::default());
 
-        if self.height() <= pen_width * 0.5 || self.width() <= pen_width * 0.5 {
+        if pen_width <= LENGTH_TOLERANCE
+            || self.height() <= pen_width * 0.5
+            || self.width() <= pen_width * 0.5
+        {
             return Path::new_from(outer_border);
         }
 
@@ -509,6 +509,16 @@ impl Rotate90 for Rect {
     }
     fn rotate_270(&self) -> Self {
         self.map_corners(|p| p.rotate_270())
+    }
+    // around a pivot the corners turn like points: the default rounds differently for a half turn
+    fn rotate_90_around(&self, pivot: V2) -> Self {
+        self.map_corners(|p| p.rotate_90_around(pivot))
+    }
+    fn rotate_180_around(&self, pivot: V2) -> Self {
+        self.map_corners(|p| p.rotate_180_around(pivot))
+    }
+    fn rotate_270_around(&self, pivot: V2) -> Self {
+        self.map_corners(|p| p.rotate_270_around(pivot))
     }
 }
 
