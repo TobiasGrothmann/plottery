@@ -85,6 +85,51 @@ mod tests {
     }
 
     #[test]
+    fn test_nan_never_gets_into_a_curve() {
+        type Edit = fn(&mut Curve2DNorm);
+        let edits: [(&str, Edit); 6] = [
+            ("new", |curve| {
+                *curve = Curve2DNorm::new(f32::NAN, vec![V2::new(0.5, f32::NAN)], f32::NAN)
+            }),
+            ("add_point x", |curve| {
+                let _ = curve.add_point(V2::new(f32::NAN, 0.5));
+            }),
+            ("add_point y", |curve| {
+                let _ = curve.add_point(V2::new(0.25, f32::NAN));
+            }),
+            ("update_endpoint", |curve| {
+                curve.update_endpoint(true, f32::NAN)
+            }),
+            ("update_point_norm x", |curve| {
+                let _ = curve.update_point_norm(0, V2::new(f32::NAN, 0.5));
+            }),
+            ("update_point_norm y", |curve| {
+                let _ = curve.update_point_norm(0, V2::new(0.5, f32::NAN));
+            }),
+        ];
+        let in_unit = |value: f32| (0.0..=1.0).contains(&value);
+        let let_nan_in: Vec<&str> = edits
+            .iter()
+            .filter(|(_, edit)| {
+                let mut curve = Curve2DNorm::new(0.0, vec![V2::new(0.5, 0.5)], 1.0);
+                edit(&mut curve);
+                let inside = curve.iter_points().all(|p| in_unit(p.x) && in_unit(p.y));
+                !inside
+            })
+            .map(|(name, _)| *name)
+            .collect();
+        assert!(let_nan_in.is_empty(), "{let_nan_in:?}");
+    }
+
+    #[test]
+    fn test_point_next_to_an_offered_nan_point_can_still_move() {
+        let mut curve = Curve2DNorm::new(0.0, vec![V2::new(0.5, 0.5)], 1.0);
+        let _ = curve.add_point(V2::new(f32::NAN, 0.5));
+        curve.update_point_norm(0, V2::new(0.4, 0.5)).unwrap();
+        assert!(curve.sample(0.75).is_finite());
+    }
+
+    #[test]
     fn test_remove_point() {
         let mut curve = Curve2DNorm::new(0.0, vec![V2::new(0.3, 0.5), V2::new(0.7, 0.5)], 1.0);
         assert_eq!(curve.len(), 4);

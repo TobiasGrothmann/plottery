@@ -210,6 +210,38 @@ mod tests {
     }
 
     #[test]
+    fn value_at_an_end_of_its_range_reads_its_own_text() {
+        let quarter_turn = std::f32::consts::FRAC_PI_2;
+        let values = [
+            Value::AngleRanged {
+                rad: quarter_turn,
+                unit: AngleUnit::Radians,
+                min: 0.0,
+                max: quarter_turn,
+            },
+            Value::DistanceRanged {
+                cm: 0.123456,
+                unit: DistanceUnit::Millimeters,
+                min: 0.0,
+                max: 0.123456,
+            },
+            Value::Percent {
+                val: 33.33333,
+                min: 33.33333,
+                max: 100.0,
+            },
+        ];
+        let rejected: Vec<String> = values
+            .into_iter()
+            .filter_map(|mut value| {
+                let text = value.to_text();
+                value.set_from_text(&text).err().map(|e| e.to_string())
+            })
+            .collect();
+        assert!(rejected.is_empty(), "{rejected:?}");
+    }
+
+    #[test]
     fn percent_sign_is_optional() {
         let mut percent = Value::Percent {
             val: 0.0,

@@ -105,4 +105,15 @@ mod test_color {
             assert_eq!(color.hex(), format!("#{byte:02x}0000"));
         }
     }
+
+    #[test]
+    fn from_hex_rejects_six_bytes_that_are_fewer_characters() {
+        assert!(ColorRgb::from_hex("aé123").is_none());
+        assert!(ColorRgb::from_hex("#12é45").is_none());
+    }
+
+    #[test]
+    fn from_hex_rejects_signs() {
+        assert!(ColorRgb::from_hex("+1+2+3").is_none());
+    }
 }
