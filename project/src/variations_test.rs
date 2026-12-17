@@ -492,6 +492,68 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_similar_roll_of_a_large_int_stays_in_its_range() {
+        // above 2^24 an f32 holds only every second int
+        let (min, max) = (16_777_217, 16_777_219);
+        let start = ProjectParamsListWrapper::new(vec![ProjectParam::new(
+            "big",
+            int(16_777_218, min, max),
+        )]);
+        let sets = roll_param_sets(
+            &start,
+            &paths(&["big"]),
+            &RollRanges::new(),
+            similar(100.0),
+            200,
+            &mut StdRng::seed_from_u64(3),
+        );
+        for set in &sets[1..] {
+            let V::IntRanged { val, .. } = value(set, "big") else {
+                panic!()
+            };
+            assert!((min..=max).contains(&val), "{val}");
+        }
+    }
+
+    #[test]
+    fn a_float_with_the_widest_range_rolls() {
+        let start = ProjectParamsListWrapper::new(vec![ranged("any", 0.0, f32::MIN, f32::MAX)]);
+        let sets = roll_param_sets(
+            &start,
+            &paths(&["any"]),
+            &RollRanges::new(),
+            RollMode::Uniform,
+            20,
+            &mut StdRng::seed_from_u64(4),
+        );
+        for set in &sets[1..] {
+            assert!(value(set, "any").get_f32().unwrap().is_finite());
+        }
+    }
+
+    /// A list of two structs with a rollable `radius` each.
+    pub(crate) fn two_shapes() -> ProjectParamsListWrapper {
+        let shape = || {
+            V::Struct(ProjectParamStruct::new(vec![ranged(
+                "radius", 1.0, 0.0, 5.0,
+            )]))
+        };
+        ProjectParamsListWrapper::new(vec![ProjectParam::new(
+            "shapes",
+            V::Vec(ProjectParamVec::new(shape(), vec![shape(), shape()])),
+        )])
+    }
+
+    #[test]
+    fn check_takes_another_spelling_of_an_index_as_the_same_path() {
+        let spellings = ["shapes.1.radius", "shapes.01.radius", "shapes.+1.radius"];
+        // turning the other spellings down would be fine too
+        if let Ok(checked) = check_rollable(&two_shapes(), &paths(&spellings), &RollRanges::new()) {
+            assert_eq!(checked, paths(&["shapes.1.radius"]));
+        }
+    }
+
+    #[test]
     fn a_similar_roll_needs_a_percentage_and_a_number_and_a_permutation_samples() {
         let start = params();
         let check = |names: &[&str], mode| check_roll_mode(&start, &paths(names), mode);

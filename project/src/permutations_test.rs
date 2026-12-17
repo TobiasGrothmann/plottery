@@ -9,8 +9,8 @@ mod tests {
         ProjectParamsListWrapper,
     };
 
-    use crate::variations_test::tests::{params, paths, ranged, ranges, value};
-    use crate::{permutation_info, permutations, PermutationInfo, RollRanges};
+    use crate::variations_test::tests::{params, paths, ranged, ranges, two_shapes, value};
+    use crate::{check_rollable, permutation_info, permutations, PermutationInfo, RollRanges};
 
     /// The permutations, checked against the count that doesn't build them.
     fn permute(
@@ -42,6 +42,18 @@ mod tests {
             V::IntRanged { val, .. } => val,
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn a_path_the_check_takes_becomes_an_axis() {
+        let start = two_shapes();
+        // an index spelled another way; turning it down would be fine too
+        let spelled = paths(&["shapes.01.radius"]);
+        let Ok(selected) = check_rollable(&start, &spelled, &RollRanges::new()) else {
+            return;
+        };
+        let info = permutation_info(&start, &selected, &RollRanges::new(), 3, 100.0);
+        assert_eq!(info.steps.len(), 1, "{selected:?} gives {info:?}");
     }
 
     #[test]
