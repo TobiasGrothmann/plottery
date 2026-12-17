@@ -88,9 +88,15 @@ impl RollMode {
     fn window_i32(self, center: i32, lo: i32, hi: i32) -> (i32, i32) {
         match self {
             RollMode::Uniform | RollMode::Permutation { .. } => (lo, hi),
-            similar @ RollMode::Similar { .. } => {
-                let (from, to) = similar.window(center as f32, lo as f32, hi as f32);
-                (from.round() as i32, to.round() as i32)
+            RollMode::Similar { percent } => {
+                // in f64, which holds every `i32`: above 2^24 an `f32` holds only every second one
+                let (center, lo, hi) = (center as f64, lo as f64, hi as f64);
+                let reach = (hi - lo) * percent as f64 / 100.0;
+                let center = center.max(lo).min(hi);
+                (
+                    (center - reach).max(lo).round() as i32,
+                    (center + reach).min(hi).round() as i32,
+                )
             }
         }
     }
@@ -452,7 +458,12 @@ pub fn roll_value_in(
 
 fn uniform_f32(rng: &mut impl Rng, (min, max): (f32, f32)) -> f32 {
     match min < max {
-        true => rng.random_range(min..=max),
+        true if (max - min).is_finite() => rng.random_range(min..=max),
+        true => {
+            // wider than an `f32` holds, like `f32::MIN..=f32::MAX`: rolled in f64 between the finite ends
+            let (min, max) = (min.max(f32::MIN) as f64, max.min(f32::MAX) as f64);
+            rng.random_range(min..=max) as f32
+        }
         false => min,
     }
 }
