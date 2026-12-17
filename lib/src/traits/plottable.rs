@@ -53,9 +53,9 @@ pub trait Plottable: Clone + Into<Shape> + BoundingBox {
             if num_steps <= 1 {
                 points_oversampled.push(*to);
             } else {
-                let direction = to - from;
+                // `lerp` ends exactly on `to`, so the corners of the shape stay where they are
                 let new_points =
-                    (1..num_steps + 1).map(|i| from + direction * (i as f32 / num_steps as f32));
+                    (1..num_steps + 1).map(|i| from.lerp(*to, i as f32 / num_steps as f32));
                 points_oversampled.extend(new_points);
             }
         }

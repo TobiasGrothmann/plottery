@@ -77,7 +77,7 @@ impl<T> SpatialGrid<T> {
         };
         let Some(index) = entries
             .iter()
-            .position(|entry| entry.point == point && entry.value == *value)
+            .position(|entry| same_point(entry.point, point) && entry.value == *value)
         else {
             return false;
         };
@@ -150,10 +150,15 @@ impl<T> SpatialGrid<T> {
     }
 
     fn cell_of(&self, point: V2) -> Cell {
-        (
-            (point.x / self.cell_size).floor() as i64,
-            (point.y / self.cell_size).floor() as i64,
-        )
+        // a coordinate that is not finite goes to 0: at the end of `i64` it would stretch the rings of `nearest` over all cells
+        let index = |coord: f32| {
+            if coord.is_finite() {
+                (coord / self.cell_size).floor() as i64
+            } else {
+                0
+            }
+        };
+        (index(point.x), index(point.y))
     }
 
     /// Cells exactly `ring` steps from `center` (Chebyshev distance) that lie inside the filled bounds.
@@ -191,6 +196,11 @@ impl<T> Extend<(V2, T)> for SpatialGrid<T> {
         iter.into_iter()
             .for_each(|(point, value)| self.insert(point, value));
     }
+}
+
+/// `==` of [`V2`], and true for a point with the same coordinates that are not finite: such a point is not equal to itself.
+fn same_point(a: V2, b: V2) -> bool {
+    a == b || (a.x.to_bits() == b.x.to_bits() && a.y.to_bits() == b.y.to_bits())
 }
 
 fn closer_then_earlier<T>(a: &(f32, &Entry<T>), b: &(f32, &Entry<T>)) -> Ordering {

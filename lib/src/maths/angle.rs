@@ -136,11 +136,12 @@ impl Angle {
     #[must_use]
     pub fn positive(&self) -> Self {
         let rad = self.rad % (2.0 * PI);
-        if rad < 0.0 {
-            Angle::from_rad(rad + 2.0 * PI)
-        } else {
-            Angle::from_rad(rad)
+        if rad >= 0.0 {
+            return Angle::from_rad(rad);
         }
+        let positive = rad + 2.0 * PI;
+        // a tiny negative angle rounds up to a full turn
+        Angle::from_rad(if positive >= 2.0 * PI { 0.0 } else { positive })
     }
 
     #[must_use]
@@ -215,16 +216,13 @@ impl Angle {
         )
     }
 
-    /// Returns a new angle that represents the smallest rotation to `other`.
+    /// This angle moved by whole turns, so that it is at most half a turn from `other`.
     pub fn with_smallest_rotation_to(&self, other: Angle) -> Angle {
-        let angle_diff_rotations = (self - other).to_rotations();
-        if angle_diff_rotations > 0.5 {
-            self - Angle::full_rotation()
-        } else if angle_diff_rotations < -0.5 {
-            self + Angle::full_rotation()
-        } else {
-            *self
+        let turns_apart = (self - other).to_rotations();
+        if turns_apart.abs() <= 0.5 {
+            return *self;
         }
+        self - Angle::from_rotations(turns_apart.round())
     }
 
     /// Returns the smallest angular difference between two angles, accounting for wrapping around a full rotation.

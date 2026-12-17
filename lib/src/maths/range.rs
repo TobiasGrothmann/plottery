@@ -49,6 +49,10 @@ impl Range<f32> {
     }
     /// Linear interpolation, `t` in `0..=1` maps to `min..=max`.
     pub fn lerp(&self, t: f32) -> f32 {
+        // the sum can round to a value next to `max`
+        if t == 1.0 {
+            return self.max;
+        }
         self.min + self.span() * t
     }
     /// Uniform random value in the range, see [`rand_range`].
@@ -61,12 +65,15 @@ impl Range<f32> {
 }
 
 impl Range<i32> {
+    /// `max - min`, at most `i32::MAX`.
     pub fn span(&self) -> i32 {
-        self.max - self.min
+        self.max.saturating_sub(self.min)
     }
     /// Linear interpolation, `t` in `0..=1` maps to `min..=max`, rounded.
     pub fn lerp(&self, t: f32) -> i32 {
-        (self.min as f32 + self.span() as f32 * t).round() as i32
+        // in f64, which holds every `i32` and the span of every range
+        let (min, max) = (self.min as f64, self.max as f64);
+        (min + (max - min) * t as f64).round() as i32
     }
     /// Uniform random value in the range, both ends inclusive.
     pub fn sample(&self) -> i32 {

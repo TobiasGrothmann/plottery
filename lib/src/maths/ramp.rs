@@ -35,7 +35,12 @@ impl Ramp {
 
     /// `t` in `0..=1`, clamped.
     pub fn at(&self, t: f32) -> f32 {
-        self.from + (self.to - self.from) * self.easing.apply(t)
+        let eased = self.easing.apply(t);
+        // the sum can round to a value next to `to`
+        if eased == 1.0 {
+            return self.to;
+        }
+        self.from + (self.to - self.from) * eased
     }
 
     /// `n` values from `from` to `to`, both included.

@@ -1,4 +1,4 @@
-use std::{f32::consts::PI, iter::Sum};
+use std::iter::Sum;
 
 use geo::Coord;
 use serde::{Deserialize, Serialize};
@@ -386,12 +386,9 @@ impl V2 {
         self.x * self.x + self.y * self.y
     }
 
+    /// Direction of the vector, from 0 to less than a full turn.
     pub fn angle(&self) -> Angle {
-        let mut rad = self.y.atan2(self.x);
-        if rad < 0.0 {
-            rad += 2.0 * PI;
-        }
-        Angle::from_rad(rad)
+        Angle::from_rad(self.y.atan2(self.x)).positive()
     }
     pub fn angle_to(&self, other: Self) -> Angle {
         (other - self).angle()
@@ -406,14 +403,24 @@ impl V2 {
             *self / len
         }
     }
+    /// The vector with length `len`. A zero vector has no direction and stays as it is.
     #[must_use]
     pub fn normalize_to(&self, len: f32) -> Self {
-        *self * len / self.length()
+        let current = self.length();
+        if current == 0.0 {
+            *self
+        } else {
+            *self * len / current
+        }
     }
 
+    /// The part of the vector along `other`, zero if `other` is a zero vector.
     #[must_use]
     pub fn project_onto(&self, other: Self) -> Self {
         let length_squared = other.length_squared();
+        if length_squared == 0.0 {
+            return V2::zero();
+        }
         let dot_product = self.dot(other);
         V2::new(
             (dot_product / length_squared) * other.x,
@@ -421,10 +428,13 @@ impl V2 {
         )
     }
 
+    /// The vector with its length brought into `min_len..=max_len`. A zero vector has no direction and stays as it is.
     #[must_use]
     pub fn clamp_len(&self, min_len: f32, max_len: f32) -> Self {
         let len = self.length();
-        if len < min_len {
+        if len == 0.0 {
+            *self
+        } else if len < min_len {
             *self * (min_len / len)
         } else if len > max_len {
             *self * (max_len / len)
@@ -464,6 +474,10 @@ impl V2 {
     /// ```
     #[must_use]
     pub fn lerp(&self, other: Self, t: f32) -> Self {
+        // the sum can round to a point next to `other`
+        if t == 1.0 {
+            return other;
+        }
         V2::new(
             self.x + t * (other.x - self.x),
             self.y + t * (other.y - self.y),

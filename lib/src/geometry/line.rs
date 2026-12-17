@@ -150,30 +150,25 @@ impl Line {
     ///
     /// For line segments, see [`Self::intersection`].
     pub fn intersection_as_inf_lines(&self, other: &Line) -> LineIntersection {
-        let x1 = self.from.x;
-        let y1 = self.from.y;
-        let x2 = self.to.x;
-        let y2 = self.to.y;
+        // in f64 and along `self` from its start: products of whole coordinates lose a crossing away from the origin
+        let f64s = |p: V2| (p.x as f64, p.y as f64);
+        let (from, other_from) = (f64s(self.from), f64s(other.from));
+        let offset = |from: (f64, f64), to: V2| (to.x as f64 - from.0, to.y as f64 - from.1);
+        let along = offset(from, self.to);
+        let other_along = offset(other_from, other.to);
+        let between = offset(from, other.from);
 
-        let x3 = other.from.x;
-        let y3 = other.from.y;
-        let x4 = other.to.x;
-        let y4 = other.to.y;
-
-        let denom = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
-
+        let denom = along.0 * other_along.1 - along.1 * other_along.0;
         if denom == 0.0 {
             // lines are parallel (or colinear)
             return LineIntersection::NoIntersection;
         }
 
-        let num_x = (x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4);
-        let num_y = (x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4);
-
-        let x = num_x / denom;
-        let y = num_y / denom;
-
-        LineIntersection::Intersection(V2::new(x, y))
+        let t = (between.0 * other_along.1 - between.1 * other_along.0) / denom;
+        LineIntersection::Intersection(V2::new(
+            (from.0 + t * along.0) as f32,
+            (from.1 + t * along.1) as f32,
+        ))
     }
 
     /// Returns the closest point on the infinite line to the given point.
