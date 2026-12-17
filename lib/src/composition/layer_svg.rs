@@ -327,3 +327,7 @@ fn svg_path_has_fill(attributes: &Attributes) -> bool {
                 .any(|part| part.trim().strip_prefix("fill:").is_some_and(is_fill))
         })
 }
+
+#[cfg(kani)]
+#[path = "layer_svg_kani.rs"]
+mod kani_proofs;

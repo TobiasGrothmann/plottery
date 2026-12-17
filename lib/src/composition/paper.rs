@@ -152,3 +152,7 @@ impl fmt::Display for Paper {
         Ok(())
     }
 }
+
+#[cfg(kani)]
+#[path = "paper_kani.rs"]
+mod kani_proofs;

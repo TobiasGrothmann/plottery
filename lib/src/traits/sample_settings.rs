@@ -33,3 +33,7 @@ impl Default for SampleSettings {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "sample_settings_kani.rs"]
+mod kani_proofs;

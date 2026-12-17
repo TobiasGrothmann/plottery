@@ -442,3 +442,7 @@ impl ColorRgb {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "color_kani.rs"]
+mod kani_proofs;

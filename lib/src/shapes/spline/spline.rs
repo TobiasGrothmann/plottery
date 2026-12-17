@@ -211,3 +211,7 @@ impl ClosestPoint for Spline {
             .closest_point(sample_settings, point)
     }
 }
+
+#[cfg(kani)]
+#[path = "spline_kani.rs"]
+mod kani_proofs;

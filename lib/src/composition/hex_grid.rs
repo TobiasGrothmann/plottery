@@ -183,3 +183,7 @@ const NEIGHBOR_DIRECTIONS: [V2i; 6] = [
     V2i::new(0, -1),
     V2i::new(1, -1),
 ];
+
+#[cfg(kani)]
+#[path = "hex_grid_kani.rs"]
+mod kani_proofs;

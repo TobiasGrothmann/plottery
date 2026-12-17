@@ -85,3 +85,7 @@ impl Default for Range<i32> {
         Self { min: 0, max: 1 }
     }
 }
+
+#[cfg(kani)]
+#[path = "range_kani.rs"]
+mod kani_proofs;

@@ -187,3 +187,7 @@ impl Histogram {
         (bin as f32 + 0.5) / self.bins.len() as f32
     }
 }
+
+#[cfg(kani)]
+#[path = "histogram_kani.rs"]
+mod kani_proofs;

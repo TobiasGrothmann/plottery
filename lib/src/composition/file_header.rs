@@ -54,3 +54,7 @@ pub fn read_versioned_since<T: DeserializeOwned>(
         postcard::from_bytes(payload).with_context(|| format!("the {kind} file is damaged"))?;
     Ok((found, value))
 }
+
+#[cfg(kani)]
+#[path = "file_header_kani.rs"]
+mod kani_proofs;

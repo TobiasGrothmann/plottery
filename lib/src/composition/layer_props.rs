@@ -96,3 +96,7 @@ impl LayerProps {
         }
     }
 }
+
+#[cfg(kani)]
+#[path = "layer_props_kani.rs"]
+mod kani_proofs;

@@ -53,3 +53,7 @@ impl Default for Ramp {
         Self::new(0.0, 1.0)
     }
 }
+
+#[cfg(kani)]
+#[path = "ramp_kani.rs"]
+mod kani_proofs;

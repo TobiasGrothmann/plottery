@@ -40,3 +40,7 @@ impl<T: Interpolate> Iterator for Interpolator<T> {
         Some(value)
     }
 }
+
+#[cfg(kani)]
+#[path = "interpolator_kani.rs"]
+mod kani_proofs;

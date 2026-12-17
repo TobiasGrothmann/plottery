@@ -193,3 +193,7 @@ impl Iterator for GridCombineableIterator<'_> {
         None
     }
 }
+
+#[cfg(kani)]
+#[path = "grid_combineable_kani.rs"]
+mod kani_proofs;

@@ -85,3 +85,7 @@ impl Easing {
 fn schlick_bias(x: f32, b: f32) -> f32 {
     x / ((1.0 / b - 2.0) * (1.0 - x) + 1.0)
 }
+
+#[cfg(kani)]
+#[path = "easing_kani.rs"]
+mod kani_proofs;

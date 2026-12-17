@@ -154,3 +154,7 @@ impl Frame {
         ])
     }
 }
+
+#[cfg(kani)]
+#[path = "frame_kani.rs"]
+mod kani_proofs;
