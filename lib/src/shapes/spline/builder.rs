@@ -116,7 +116,7 @@ impl SplineBuilder {
         if radius <= LENGTH_TOLERANCE || sweep.abs() <= ANGLE_TOLERANCE {
             return self;
         }
-        let pieces = (sweep.abs() / FRAC_PI_2 - 1e-4).ceil().max(1.0) as usize;
+        let pieces = arc_pieces(sweep);
         let piece = sweep / pieces as f32;
         let handle = 4.0 / 3.0 * (piece / 4.0).tan() * radius;
         let start_angle = (from - center).angle();
@@ -310,6 +310,11 @@ impl SplineBuilder {
 }
 
 /// Builds the segments between consecutive knots, solving each run of `Curve` connections with Hobby's algorithm.
+/// Number of cubics for an arc of `sweep` radians: one per quarter turn, with a small slack so a rounded quarter turn stays one piece.
+fn arc_pieces(sweep: f32) -> usize {
+    (sweep.abs() / FRAC_PI_2 - 1e-4).ceil().max(1.0) as usize
+}
+
 fn build_linear(knots: &[Knot], closed: bool) -> Vec<Segment> {
     let n = knots.len();
     let mut segments: Vec<Option<Segment>> = (1..n)
@@ -386,3 +391,7 @@ fn end_condition(knot: &Knot, neighbor_tangent: Option<V2>) -> EndCondition {
             .unwrap_or(EndCondition::Curl(knot.curl)),
     }
 }
+
+#[cfg(kani)]
+#[path = "builder_kani.rs"]
+mod kani_proofs;

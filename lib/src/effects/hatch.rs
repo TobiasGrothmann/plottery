@@ -174,6 +174,11 @@ struct Link {
     forward: bool,
 }
 
+/// The lines an edge crosses between the bands of its two ends.
+fn lines_crossed(band_a: i32, band_b: i32) -> std::ops::RangeInclusive<i32> {
+    band_a.min(band_b) + 1..=band_a.max(band_b)
+}
+
 struct Topology<'a> {
     rings: &'a [Vec<V2>],
     crossings: Vec<Crossing>,
@@ -195,12 +200,7 @@ impl<'a> Topology<'a> {
                     let (a, b) = (points[edge], points[(edge + 1) % points.len()]);
                     let (band_a, band_b) = (band(a), band(b));
                     let up = band_b > band_a;
-                    let lines = if up {
-                        band_a + 1..=band_b
-                    } else {
-                        band_b + 1..=band_a
-                    };
-                    lines.map(move |line| {
+                    lines_crossed(band_a, band_b).map(move |line| {
                         let y = (line as f32 + offset) * line_dist;
                         let t = ((y - a.y) / (b.y - a.y)).clamp(0.0, 1.0);
                         Crossing {
@@ -459,3 +459,7 @@ impl<'a> Topology<'a> {
         paths
     }
 }
+
+#[cfg(kani)]
+#[path = "hatch_kani.rs"]
+mod kani_proofs;
