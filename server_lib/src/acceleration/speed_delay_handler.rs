@@ -22,8 +22,14 @@ impl SpeedDelayHandler {
 
     // speed_fraction: fraction from 0 to 1 that is mapped to speed_min to speed_max
     pub fn get_delay_nanos(&self, speed_fraction: f32) -> f64 {
+        // a fraction that is not a number is the slowest speed: as a delay it would be no wait at all
+        let speed_fraction = if speed_fraction.is_nan() {
+            0.0
+        } else {
+            speed_fraction.clamp(0.0, 1.0)
+        };
         let speed = self.speed_min_cm_per_s
-            + (self.speed_max_cm_per_s - self.speed_min_cm_per_s) * speed_fraction.clamp(0.0, 1.0);
+            + (self.speed_max_cm_per_s - self.speed_min_cm_per_s) * speed_fraction;
 
         (self.dist_per_step / speed) as f64 * 1000.0 * 1000.0 * 1000.0
     }

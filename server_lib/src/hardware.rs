@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// XY moves publish telemetry and check the abort flag once per this many steps.
-const ABORT_CHECK_STEPS: i32 = 50;
+const ABORT_CHECK_STEPS: i64 = 50;
 
 pub trait HardwareExecutor {
     fn set_dir(&mut self, axis: Axis, forward: bool);
@@ -32,6 +32,8 @@ pub struct Hardware<E: HardwareExecutor> {
     x: i32,
     y: i32,
     head_down: bool,
+    /// How far the head went down, so it is lifted by as much whatever the settings are then.
+    head_steps_down: i32,
     steps: u64,
 
     abort: Arc<AtomicBool>,
@@ -48,6 +50,7 @@ impl<E: HardwareExecutor> Hardware<E> {
             x: 0,
             y: 0,
             head_down: false,
+            head_steps_down: 0,
             steps: 0,
             abort: Arc::new(AtomicBool::new(false)),
             telemetry: Arc::default(),
@@ -63,6 +66,7 @@ impl<E: HardwareExecutor> Hardware<E> {
         hardware.x = other.x;
         hardware.y = other.y;
         hardware.head_down = other.head_down;
+        hardware.head_steps_down = other.head_steps_down;
         hardware
     }
 
@@ -150,11 +154,13 @@ impl<E: HardwareExecutor> Hardware<E> {
             if movement.y > 0 { 1 } else { -1 },
         );
 
-        let mut stepped_x = 0;
-        let mut stepped_y = 0;
+        let mut stepped_x = 0_i64;
+        let mut stepped_y = 0_i64;
 
-        let movement_abs = movement.abs();
-        let total_steps = movement_abs.x + movement_abs.y;
+        // in i64: it holds the steps of both axes together and their products for every move
+        let steps_x = i64::from(movement.x).abs();
+        let steps_y = i64::from(movement.y).abs();
+        let total_steps = steps_x + steps_y;
         if total_steps == 0 {
             return;
         }
@@ -163,9 +169,9 @@ impl<E: HardwareExecutor> Hardware<E> {
         // N at path distance L * k / N. Spacing them in time by delay * L / N
         // makes the speed setting the pen speed along the path at every
         // angle: factor 1 axis-aligned, 0.707 at 45°.
-        let path_factor = (movement_abs.x as f64).hypot(movement_abs.y as f64) / total_steps as f64;
+        let path_factor = (steps_x as f64).hypot(steps_y as f64) / total_steps as f64;
 
-        while stepped_x < movement_abs.x || stepped_y < movement_abs.y {
+        while stepped_x < steps_x || stepped_y < steps_y {
             if (stepped_x + stepped_y) % ABORT_CHECK_STEPS == 0 {
                 self.publish();
                 if self.aborted() {
@@ -180,16 +186,15 @@ impl<E: HardwareExecutor> Hardware<E> {
                 * path_factor)
                 .round() as u32;
 
-            if Line::new(V2::new(0.0, 0.0), movement_abs.abs().to_float())
-                .point_relation(V2::new(stepped_x as f32, stepped_y as f32))
-                == PointLineRelation::Left
-            {
-                self.executor.wait_xy(delay_nanos);
+            // X steps while it is behind the line from the start to the target. Y steps only while it has
+            // steps left: a move along X alone stays on that line, where Y would step first.
+            let x_is_behind = steps_x * stepped_y > steps_y * stepped_x;
+            self.executor.wait_xy(delay_nanos);
+            if stepped_y >= steps_y || (stepped_x < steps_x && x_is_behind) {
                 stepped_x += 1;
                 self.x += directions_signs.x;
                 self.executor.step(Axis::X);
             } else {
-                self.executor.wait_xy(delay_nanos);
                 stepped_y += 1;
                 self.y += directions_signs.y;
                 self.executor.step(Axis::Y);
@@ -226,9 +231,18 @@ impl<E: HardwareExecutor> Hardware<E> {
 
         self.executor.set_dir(Axis::Head, down);
 
-        let head_travel_cm =
-            self.hardware_profile.head_travel_to_touch_cm + head_travel_beyond_paper_cm;
-        let head_travel_steps = self.hardware_profile.steps_for_cm_head(head_travel_cm);
+        let (head_travel_steps, head_travel_cm) = if down {
+            let head_travel_cm =
+                self.hardware_profile.head_travel_to_touch_cm + head_travel_beyond_paper_cm;
+            let steps = self.hardware_profile.steps_for_cm_head(head_travel_cm);
+            self.head_steps_down = steps.max(0);
+            (steps, head_travel_cm)
+        } else {
+            // up by what it went down by: the settings can be others than those it was lowered with
+            let steps = self.head_steps_down;
+            let head_travel_cm = steps as f32 * self.hardware_profile.dist_per_step_head_cm;
+            (steps, head_travel_cm)
+        };
 
         for i in 0..head_travel_steps {
             let fraction = i as f32 / head_travel_steps as f32;
@@ -263,16 +277,21 @@ impl<E: HardwareExecutor> Hardware<E> {
 
         let period_nanos = (SEC_NANOS / frequency as f64).round() as u64;
         let half_period_nanos = period_nanos / 2;
+        // no half period: the frequency is negative, not a number or too high to step at
+        if half_period_nanos == 0 || !duration_s.is_finite() {
+            return;
+        }
 
         let mut steps = ((SEC_NANOS * duration_s as f64) / half_period_nanos as f64).round() as u64;
-        steps += steps % 2;
+        steps = steps.saturating_add(steps % 2);
 
         let mut forward = true;
         for _ in 0..steps {
             self.executor.set_dir(*axis, forward);
             forward = !forward;
 
-            self.executor.wait_axis(*axis, half_period_nanos as u32);
+            let wait_nanos = u32::try_from(half_period_nanos).unwrap_or(u32::MAX);
+            self.executor.wait_axis(*axis, wait_nanos);
             self.executor.step(*axis);
         }
     }
