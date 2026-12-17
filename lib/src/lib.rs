@@ -4,6 +4,8 @@ mod composition;
 mod effects;
 mod generate;
 mod geometry;
+#[cfg(kani)]
+mod kani_inputs;
 mod maths;
 #[cfg(feature = "image")]
 mod sampling;

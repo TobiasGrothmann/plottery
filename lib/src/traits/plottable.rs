@@ -326,3 +326,7 @@ fn misses_mask(shape: &impl BoundingBox, mask: &Shape) -> bool {
         .bounding_box()
         .is_some_and(|bounds| !bounds_may_touch(&bounds, mask))
 }
+
+#[cfg(kani)]
+#[path = "plottable_kani.rs"]
+mod kani_proofs;

@@ -54,3 +54,7 @@ pub(super) fn ray_cast_inside<'a>(
         % 2
         == 1
 }
+
+#[cfg(kani)]
+#[path = "segments_kani.rs"]
+mod kani_proofs;

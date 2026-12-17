@@ -759,3 +759,7 @@ impl Transform for Layer {
         self.map_recursive_mut(|shape| shape.transform_mut(matrix));
     }
 }
+
+#[cfg(kani)]
+#[path = "layer_kani.rs"]
+mod kani_proofs;

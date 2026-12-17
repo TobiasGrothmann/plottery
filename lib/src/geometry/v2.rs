@@ -691,3 +691,7 @@ impl From<(f32, f32)> for V2 {
         V2::new(tuple.0, tuple.1)
     }
 }
+
+#[cfg(kani)]
+#[path = "v2_kani.rs"]
+mod kani_proofs;
