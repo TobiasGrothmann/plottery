@@ -190,3 +190,7 @@ pub(crate) fn block_y_offset(
         VerticalAlign::Center => (top + bottom) / 2.0,
     }
 }
+
+#[cfg(kani)]
+#[path = "layout_kani.rs"]
+mod kani_proofs;

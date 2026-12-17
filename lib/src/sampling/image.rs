@@ -209,3 +209,7 @@ impl Image {
 fn to_color([r, g, b]: [u8; 3]) -> ColorRgb {
     ColorRgb::new(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0)
 }
+
+#[cfg(kani)]
+#[path = "image_kani.rs"]
+mod kani_proofs;

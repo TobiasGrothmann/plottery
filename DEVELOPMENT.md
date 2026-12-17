@@ -52,7 +52,7 @@ The `lib`, `runtime` and `project` READMEs are their crates' docs.rs front pages
 
 ## Kani proofs
 
-[Kani](https://model-checking.github.io/kani/) checks a property for every input instead of sampled ones. The lib uses it for integer and comparison logic, like index bounds, lookup tables and type invariants. It only approximates `sin`, `cos`, `sqrt` and `%` on floats, and proofs with several float divisions do not finish, so that geometry is covered by seeded tests against a reference (brute force or the same maths in `f64`).
+[Kani](https://model-checking.github.io/kani/) checks a property for every input instead of sampled ones. The lib uses it for integer and comparison logic, like index bounds, lookup tables and type invariants. It only approximates `sin`, `cos`, `sqrt` and `%` on floats, and proofs with several float divisions do not finish, so that geometry is covered by seeded tests against a reference (brute force or the same maths in `f64`). The same goes for proofs that compare two float computations: that an addition keeps the order of two numbers takes about a minute, anything about products does not finish. Code behind string formatting, hash maps or sublayers is out of reach too.
 
 ```sh
 cargo install --locked kani-verifier && cargo kani setup   # once
@@ -68,7 +68,7 @@ The proofs of `foo.rs` are in `foo_kani.rs` next to it, included from the end of
 mod kani_proofs;
 ```
 
-Loops need a bound (`#[kani::unwind(n)]`), and inputs a range that keeps the solver fast; say in a comment what a range leaves out.
+Loops need a bound (`#[kani::unwind(n)]`), and inputs a range that keeps the solver fast; say in a comment what a range leaves out. Inputs that many proofs share, like `any_v2` and `any_rect`, are in `lib/src/kani_inputs.rs`.
 
 ## Pre-Release Checks
 

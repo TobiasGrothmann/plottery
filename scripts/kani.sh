@@ -13,4 +13,5 @@ for name in "$@"; do
 done
 
 # stubbing: some proofs replace a function by "any result", see `#[kani::stub]`
-cargo kani -p plottery_lib --no-default-features --output-format terse --jobs 4 -Z stubbing "${harnesses[@]}"
+# harness-timeout: a proof that does not finish fails instead of blocking the run
+cargo kani -p plottery_lib --output-format terse --jobs 4 -Z stubbing -Z unstable-options --harness-timeout 10m "${harnesses[@]}"
