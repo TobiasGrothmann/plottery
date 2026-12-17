@@ -452,6 +452,13 @@ mod tests {
             error(&mut params, "points.2"),
             "'points' has 2 items, use an index from 0 to 1"
         );
+        // an item has one path: paths are compared as text
+        for spelled_another_way in ["points.01", "points.+1", "points. 1"] {
+            assert_eq!(
+                error(&mut params, spelled_another_way),
+                "'points' has 2 items, use an index from 0 to 1"
+            );
+        }
         assert_eq!(
             error(&mut params, "size.x"),
             "'size' is a f32 without fields"

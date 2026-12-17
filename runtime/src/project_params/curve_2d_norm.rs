@@ -24,9 +24,10 @@ pub struct Curve2DNorm {
 }
 
 impl Curve2DNorm {
+    /// Values are clamped into 0..=1. Points on an edge or with NaN are left out, a NaN end is 0.
     pub fn new(y_first: f32, mut points: Vec<V2>, y_last: f32) -> Self {
-        let y_first = y_first.clamp(0.0, 1.0);
-        let y_last = y_last.clamp(0.0, 1.0);
+        let end = |y: f32| if y.is_nan() { 0.0 } else { y.clamp(0.0, 1.0) };
+        let (y_first, y_last) = (end(y_first), end(y_last));
 
         for point in &mut points {
             point.x = point.x.clamp(0.0, 1.0);
@@ -34,7 +35,8 @@ impl Curve2DNorm {
         }
 
         points.sort_by(|a, b| a.x.total_cmp(&b.x));
-        points.retain(|p| p.x > 0.0 && p.x < 1.0);
+        // the comparisons are false for a NaN x too
+        points.retain(|p| p.x > 0.0 && p.x < 1.0 && !p.y.is_nan());
 
         Self {
             y_first,
@@ -83,11 +85,15 @@ impl Curve2DNorm {
     pub fn add_point(&mut self, point: V2) -> Result<()> {
         let clamped = V2::new(point.x.clamp(0.0, 1.0), point.y.clamp(0.0, 1.0));
 
-        if clamped.x <= 0.0 || clamped.x >= 1.0 {
+        // written so that a NaN x is an error too
+        if !(clamped.x > 0.0 && clamped.x < 1.0) {
             return Err(anyhow::anyhow!(
                 "Cannot add point at x={}, must be in range (0.0, 1.0)",
                 clamped.x
             ));
+        }
+        if clamped.y.is_nan() {
+            return Err(anyhow::anyhow!("Cannot add point at y=NaN"));
         }
 
         let index = self
@@ -110,7 +116,11 @@ impl Curve2DNorm {
         Ok(())
     }
 
+    /// Moves an end to `y`, clamped into 0..=1. NaN leaves it where it is.
     pub fn update_endpoint(&mut self, is_first: bool, y: f32) {
+        if y.is_nan() {
+            return;
+        }
         if is_first {
             self.y_first = y.clamp(0.0, 1.0);
         } else {
@@ -121,6 +131,9 @@ impl Curve2DNorm {
     pub fn update_point_norm(&mut self, index: usize, new_loc_norm: V2) -> Result<()> {
         if index >= self.points.len() {
             return Err(anyhow::anyhow!("Point index {} out of bounds", index));
+        }
+        if new_loc_norm.x.is_nan() || new_loc_norm.y.is_nan() {
+            return Err(anyhow::anyhow!("Cannot move point {} to NaN", index));
         }
 
         let x_min = if index == 0 {

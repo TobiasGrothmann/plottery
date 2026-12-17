@@ -103,25 +103,27 @@ impl ProjectParamValue {
                 min,
                 max,
             } => {
-                let value = parse_angle(text, *unit)?;
-                if !(value >= *min && value <= *max) {
-                    let bound = |rad: f32| unit.text(Angle::from_rad(rad));
+                let bound = |rad: f32| unit.text(Angle::from_rad(rad));
+                let Some(value) = in_range(parse_angle(text, *unit)?, *min, *max, bound) else {
                     bail!("{text} is outside {}..{}", bound(*min), bound(*max));
-                }
+                };
                 *rad = value;
             }
             Self::Distance { cm, unit } => *cm = parse_distance(text, *unit)?,
             Self::DistanceRanged { cm, unit, min, max } => {
-                let value = parse_distance(text, *unit)?;
-                if !(value >= *min && value <= *max) {
-                    let bound = |cm: f32| unit.text(Distance::from_cm(cm));
+                let bound = |cm: f32| unit.text(Distance::from_cm(cm));
+                let Some(value) = in_range(parse_distance(text, *unit)?, *min, *max, bound) else {
                     bail!("{text} is outside {}..{}", bound(*min), bound(*max));
-                }
+                };
                 *cm = value;
             }
             Self::Percent { val, min, max } => {
                 let text = text.trim();
-                *val = parse_in(text.strip_suffix('%').unwrap_or(text), *min, *max)?
+                let value: f32 = parse(text.strip_suffix('%').unwrap_or(text))?;
+                let Some(value) = in_range(value, *min, *max, short_float) else {
+                    bail!("{value} is outside {min}..{max}");
+                };
+                *val = value;
             }
             Self::V2(v) => {
                 let (x, y) = parse_pair(text, ",")?;
@@ -213,6 +215,8 @@ fn value_at_path<'a>(
                 segment
                     .parse::<usize>()
                     .ok()
+                    // `parse` also takes `+1` and `01`, but paths are compared as text: an item has one path
+                    .filter(|i| i.to_string() == segment)
                     .and_then(|i| param_vec.items.get_mut(i))
                     .ok_or_else(|| match len {
                         0 => anyhow!("'{walked}' has no items"),
@@ -304,6 +308,16 @@ fn parse_in<T: FromStr + PartialOrd + std::fmt::Display>(text: &str, min: T, max
         bail!("{value} is outside {min}..{max}");
     }
     Ok(value)
+}
+
+/// `value` if it is in `min..=max`, or the end of the range that `to_text` writes like `value`:
+/// a text has four decimals, so that of an end can read as a value just outside. NaN is outside.
+fn in_range(value: f32, min: f32, max: f32, to_text: impl Fn(f32) -> String) -> Option<f32> {
+    if value >= min && value <= max {
+        return Some(value);
+    }
+    let text = to_text(value);
+    [min, max].into_iter().find(|end| to_text(*end) == text)
 }
 
 fn parse_pair<T: FromStr>(text: &str, separator: &str) -> Result<(T, T)> {
