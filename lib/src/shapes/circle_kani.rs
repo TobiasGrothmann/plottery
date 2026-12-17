@@ -60,3 +60,11 @@ fn half_turn_around_a_pivot_moves_the_center_like_a_point() {
         circle.center.rotate_180_around(pivot)
     ));
 }
+
+/// A pen without width fills nothing: the result has finite points, and getting it does not panic.
+#[kani::proof]
+#[kani::unwind(11)]
+fn criss_cross_filling_handles_a_pen_width_of_zero() {
+    let filled = Circle::new(V2::zero(), 1.0).filled_criss_cross(0.0, SampleSettings::low_res());
+    assert!(filled.iter().all(|p| p.x.is_finite() && p.y.is_finite()));
+}

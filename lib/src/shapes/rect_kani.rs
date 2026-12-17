@@ -147,3 +147,12 @@ fn half_turn_around_a_pivot_turns_the_corners() {
     );
     assert!(same_rect(rect.rotate_180_around(pivot), corners_turned));
 }
+
+/// A pen without width fills nothing: the result has finite points, and getting it does not panic.
+/// The distance of the lines for a real pen is left to tests: Kani does not finish with the divisions behind it.
+#[kani::proof]
+#[kani::unwind(7)]
+fn criss_cross_filling_handles_a_pen_width_of_zero() {
+    let filled = Rect::new(V2::zero(), V2::new(2.0, 1.0)).filled_criss_cross(0.0);
+    assert!(filled.iter().all(|p| p.x.is_finite() && p.y.is_finite()));
+}

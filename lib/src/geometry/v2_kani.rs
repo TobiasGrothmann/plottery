@@ -65,3 +65,11 @@ fn translate_mut_matches_translate() {
     translated.translate_mut(by);
     assert!(same_point(translated, point.translate(by)));
 }
+
+/// `lerp` gives exactly the two points at 0 and 1, and with it `Line::point_at` and the `lerp_iter`s.
+#[kani::proof]
+fn lerp_reaches_both_points() {
+    let (from, to) = (any_v2(), any_v2());
+    assert!(same_point(from.lerp(to, 0.0), from));
+    assert!(same_point(from.lerp(to, 1.0), to));
+}
