@@ -165,7 +165,7 @@ fn write_dir_to_disk_recurse(
     file_name_replacements: &[Replacement],
 ) -> Result<()> {
     for element in fs.read_dir(&sub_dir).unwrap() {
-        let sub_element = format!("{}/{}", &sub_dir, &element);
+        let sub_element = format!("{sub_dir}/{element}");
         let out_element = out_dir.join(sub_element.strip_prefix('/').unwrap()); // needs to be relative or else join replaces the whole path with sub_element
         if is_file(fs, &sub_element) {
             write_file_to_disk(

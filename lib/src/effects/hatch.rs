@@ -242,10 +242,12 @@ impl<'a> Topology<'a> {
             a.line.cmp(&b.line).then(a.pos.x.total_cmp(&b.pos.x))
         });
         let mut segments: Vec<Segment> = by_line
-            .chunks_exact(2)
-            .map(|pair| Segment {
-                left: pair[0],
-                right: pair[1],
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|&[left, right]| Segment {
+                left,
+                right,
                 cell: 0,
             })
             .collect();

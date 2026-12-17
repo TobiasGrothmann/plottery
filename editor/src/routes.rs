@@ -1,3 +1,6 @@
+// the `Routable` derive writes an error branch for `:..project_path`, whose parsing cannot fail
+#![allow(unreachable_code)]
+
 use dioxus::prelude::*;
 use dioxus_router::Routable;
 

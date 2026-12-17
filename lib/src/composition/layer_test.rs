@@ -139,14 +139,14 @@ mod test_layer {
         let layer: Layer = shapes.into();
 
         assert_eq!(layer.len(), 3);
-        assert!(matches!(layer.iter().nth(0), Some(Shape::Path(_))));
+        assert!(matches!(layer.iter().next(), Some(Shape::Path(_))));
         assert!(matches!(layer.iter().nth(1), Some(Shape::Circle(_))));
         assert!(matches!(layer.iter().nth(2), Some(Shape::Rect(_))));
     }
 
     #[test]
     fn from_vec_ref_paths_into_layer() {
-        let paths = vec![
+        let paths = [
             Path::new_from(vec![V2::new(0.0, 0.0), V2::new(1.0, 1.0)]),
             Path::new_from(vec![V2::new(2.0, 2.0), V2::new(3.0, 3.0)]),
         ];
@@ -159,7 +159,7 @@ mod test_layer {
 
     #[test]
     fn from_vec_ref_circles_into_layer() {
-        let circles = vec![
+        let circles = [
             Circle::new(V2::new(0.0, 0.0), 1.0),
             Circle::new(V2::new(2.0, 2.0), 1.5),
         ];
@@ -172,7 +172,7 @@ mod test_layer {
 
     #[test]
     fn from_vec_ref_rects_into_layer() {
-        let rects = vec![
+        let rects = [
             Rect::new(V2::new(0.0, 0.0), V2::new(1.0, 1.0)),
             Rect::new(V2::new(2.0, 2.0), V2::new(4.0, 5.0)),
         ];
@@ -185,7 +185,7 @@ mod test_layer {
 
     #[test]
     fn from_vec_ref_shapes_into_layer() {
-        let shapes = vec![
+        let shapes = [
             Shape::from(Path::new_from(vec![V2::new(0.0, 0.0), V2::new(1.0, 1.0)])),
             Shape::from(Circle::new(V2::new(2.0, 2.0), 1.5)),
             Shape::from(Rect::new(V2::new(3.0, 3.0), V2::new(5.0, 6.0))),
@@ -194,7 +194,7 @@ mod test_layer {
         let layer: Layer = shapes.iter().collect::<Vec<_>>().into();
 
         assert_eq!(layer.len(), 3);
-        assert!(matches!(layer.iter().nth(0), Some(Shape::Path(_))));
+        assert!(matches!(layer.iter().next(), Some(Shape::Path(_))));
         assert!(matches!(layer.iter().nth(1), Some(Shape::Circle(_))));
         assert!(matches!(layer.iter().nth(2), Some(Shape::Rect(_))));
     }

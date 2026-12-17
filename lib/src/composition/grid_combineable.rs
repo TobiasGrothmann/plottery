@@ -81,10 +81,8 @@ impl GridCombineable {
                 "Cannot combine cells: empty area, out of bounds or cells already combined",
             );
         }
-        for row in y..(y + height) {
-            for col in x..(x + width) {
-                self.cell_states[row][col] = CellState::PartOf { x, y };
-            }
+        for row in &mut self.cell_states[y..(y + height)] {
+            row[x..(x + width)].fill(CellState::PartOf { x, y });
         }
         self.cell_states[y][x] = CellState::Cell { width, height };
         Ok(())
@@ -123,13 +121,11 @@ impl GridCombineable {
         if width == 1 && height == 1 {
             return Err("Cell is not part of a combined area");
         }
-        for row in main_y..(main_y + height) {
-            for col in main_x..(main_x + width) {
-                self.cell_states[row][col] = CellState::Cell {
-                    width: 1,
-                    height: 1,
-                };
-            }
+        for row in &mut self.cell_states[main_y..(main_y + height)] {
+            row[main_x..(main_x + width)].fill(CellState::Cell {
+                width: 1,
+                height: 1,
+            });
         }
         Ok(())
     }

@@ -29,8 +29,8 @@ pub(crate) fn element_contours(tag: &str, attributes: &Attributes) -> Vec<Spline
             let values: Vec<f32> =
                 svg_numbers(attr(attributes, "points").unwrap_or_default()).collect();
             let mut sink = SplineSink::new();
-            for (i, pair) in values.chunks_exact(2).enumerate() {
-                let point = V2::new(pair[0], pair[1]);
+            for (i, &[x, y]) in values.as_chunks::<2>().0.iter().enumerate() {
+                let point = V2::new(x, y);
                 if i == 0 {
                     sink.move_to(point);
                 } else {
