@@ -10,6 +10,7 @@ mod hardware_test;
 pub mod midi;
 pub mod pins;
 pub mod plot_execution;
+mod plot_execution_test;
 pub mod plot_settings;
 mod plot_settings_test;
 pub mod server_state;

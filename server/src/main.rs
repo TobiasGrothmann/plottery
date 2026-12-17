@@ -2,6 +2,7 @@ mod gpio_executor;
 mod gpio_executor_test;
 mod job;
 mod task_handler;
+mod task_handler_test;
 mod util;
 
 use std::{

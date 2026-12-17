@@ -131,4 +131,70 @@ mod tests {
             V2::new(x as f32 * step_cm, y as f32 * step_cm)
         );
     }
+
+    /// Counts the steps per axis, indexed by [`Axis::index`].
+    #[derive(Default)]
+    struct StepCounter {
+        steps: [i32; Axis::COUNT],
+    }
+
+    impl HardwareExecutor for StepCounter {
+        fn set_dir(&mut self, _axis: Axis, _forward: bool) {}
+        fn step(&mut self, axis: Axis) {
+            self.steps[axis.index()] += 1;
+        }
+        fn wait_axis(&mut self, _axis: Axis, _delay_nanos: u32) {}
+        fn wait_xy(&mut self, _delay_nanos: u32) {}
+        fn set_enabled(&mut self, _enabled: bool) {}
+    }
+
+    fn constant_speed() -> SpeedDelayHandler {
+        SpeedDelayHandler::new(
+            SPEED_CM_PER_S,
+            SPEED_CM_PER_S,
+            HARDWARE_CONSTS.hardware_profile.dist_per_step_axis_cm,
+        )
+    }
+
+    #[test]
+    fn move_takes_exactly_the_steps_of_each_axis() {
+        let profile = HARDWARE_CONSTS.hardware_profile;
+        for dx in -6..=6_i32 {
+            for dy in -6..=6_i32 {
+                let mut hardware = Hardware::new(profile, StepCounter::default());
+                hardware.move_to(
+                    1.0,
+                    V2Speed {
+                        point: V2::new(dx as f32, dy as f32) * profile.dist_per_step_axis_cm,
+                        speed: 1.0,
+                    },
+                    &constant_speed(),
+                );
+                let [x, y, _] = hardware.executor().steps;
+                assert_eq!((x, y), (dx.abs(), dy.abs()), "move by ({dx}, {dy}) steps");
+            }
+        }
+    }
+
+    #[test]
+    fn note_without_a_usable_frequency_takes_no_steps() {
+        for frequency in [0.0, -440.0, f32::NAN, f32::INFINITY] {
+            let mut hardware =
+                Hardware::new(HARDWARE_CONSTS.hardware_profile, StepCounter::default());
+            hardware.play_freq(&Axis::X, frequency, 0.1);
+            assert_eq!(hardware.executor().steps, [0; 3], "{frequency} Hz");
+        }
+    }
+
+    #[test]
+    fn move_to_a_target_beyond_the_step_range_does_not_overflow() {
+        // aborted from the start, so each move stops at its first check
+        let flag = Arc::new(AtomicBool::new(true));
+        let mut hardware = Hardware::new(HARDWARE_CONSTS.hardware_profile, StepCounter::default())
+            .with_abort_flag(flag);
+        for point in [V2::new(1e9, 1e9), V2::new(-1e9, 0.0)] {
+            hardware.move_to(1.0, V2Speed { point, speed: 1.0 }, &constant_speed());
+        }
+        assert_eq!(hardware.executor().steps, [0; 3]);
+    }
 }
