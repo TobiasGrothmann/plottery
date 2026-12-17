@@ -52,7 +52,10 @@ impl GridCombineable {
 
     /// Checks if cells starting at (x, y) can be combined into a cell of size (width, height)
     pub fn can_combine(&self, x: usize, y: usize, width: usize, height: usize) -> bool {
-        x + width <= self.grid.cols
+        // an area without cells is no cell
+        width > 0
+            && height > 0
+            && x + width <= self.grid.cols
             && y + height <= self.grid.rows
             && self.cell_states[y..y + height].iter().all(|row| {
                 row[x..x + width].iter().all(|state| {
@@ -74,7 +77,9 @@ impl GridCombineable {
         height: usize,
     ) -> Result<(), &'static str> {
         if !self.can_combine(x, y, width, height) {
-            return Err("Cannot combine cells: out of bounds or cells already combined");
+            return Err(
+                "Cannot combine cells: empty area, out of bounds or cells already combined",
+            );
         }
         for row in y..(y + height) {
             for col in x..(x + width) {

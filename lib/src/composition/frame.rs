@@ -84,10 +84,15 @@ impl Frame {
     }
 
     /// Returns the inner rectangle of the frame (the area inside the margins).
+    /// Margins of more than half the size leave no area: the rect has no width or height then, at the center.
     pub fn inner_rect(&self) -> Rect {
+        self.inner_rect_around(self.center())
+    }
+    /// The inner rect with its corners kept on their sides of `point`: without it, corners that pass each other would be swapped by `Rect::new`.
+    fn inner_rect_around(&self, point: V2) -> Rect {
         Rect::new(
-            self.bottom_left + self.margin,
-            self.bottom_left + self.size - self.margin,
+            (self.bottom_left + self.margin).min(point),
+            (self.bottom_left + self.size - self.margin).max(point),
         )
     }
     /// Returns the outer rectangle of the frame (the full frame area).

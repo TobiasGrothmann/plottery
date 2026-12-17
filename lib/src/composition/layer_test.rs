@@ -823,6 +823,18 @@ mod test_layer {
     }
 
     #[test]
+    fn optimize_ends_with_points_that_are_not_finite() {
+        let finite = Path::new_shape_from([V2::new(1.0, 0.0), V2::new(2.0, 0.0)]);
+        let not_finite = [f32::NAN, f32::INFINITY, f32::NEG_INFINITY]
+            .map(|bad| Path::new_shape_from([V2::new(3.0, bad), V2::new(bad, 4.0)]));
+        let l = Layer::new_from(not_finite.into_iter().chain([finite.clone()]));
+
+        let o = l.optimize();
+        assert_eq!(o.len(), 4);
+        assert_eq!(o.shapes[0], finite);
+    }
+
+    #[test]
     fn with_color_and_pen_width_keep_each_other() {
         let expected = Inheritable::Specified(LayerPropsInheritable {
             color: Inheritable::Specified(ColorRgb::blue()),

@@ -28,7 +28,11 @@ fn mm(cm: f32) -> f64 {
 /// Appends `mm` rounded to a thousandth of a millimeter, without trailing zeros.
 pub(super) fn push_mm(out: &mut String, mm: f64) {
     let thousandths = (mm * 1000.0).round() as i64;
-    let (whole, fraction) = (thousandths.abs() / 1000, thousandths.abs() % 1000);
+    // unsigned: `i64::MIN`, what a number far below zero becomes, has no `abs`
+    let (whole, fraction) = (
+        thousandths.unsigned_abs() / 1000,
+        thousandths.unsigned_abs() % 1000,
+    );
     if thousandths < 0 {
         out.push('-');
     }

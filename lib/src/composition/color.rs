@@ -40,7 +40,8 @@ impl ColorRgb {
     /// Parses `#rrggbb` or `rrggbb`.
     pub fn from_hex(hex: &str) -> Option<Self> {
         let hex = hex.trim().trim_start_matches('#');
-        if hex.len() != 6 {
+        // only hex digits: `from_str_radix` takes a sign, and other characters can be more than one byte
+        if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return None;
         }
         let channel = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).ok();
@@ -97,6 +98,10 @@ impl ColorRgb {
 
     /// Linear interpolation towards `other`, `t` from 0 to 1.
     pub fn lerp(&self, other: ColorRgb, t: f32) -> ColorRgb {
+        // the sums can round to a color next to `other`
+        if t == 1.0 {
+            return other;
+        }
         ColorRgb::new(
             self.r + (other.r - self.r) * t,
             self.g + (other.g - self.g) * t,
@@ -275,6 +280,10 @@ impl ColorOklab {
     /// Perceptually even interpolation, `t` from 0 to 1.
     #[must_use]
     pub fn lerp(&self, other: ColorOklab, t: f32) -> ColorOklab {
+        // the sums can round to a color next to `other`
+        if t == 1.0 {
+            return other;
+        }
         ColorOklab::new(
             self.l + (other.l - self.l) * t,
             self.a + (other.a - self.a) * t,
